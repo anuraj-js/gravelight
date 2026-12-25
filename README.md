@@ -1,82 +1,151 @@
 # Gravelight
 
-A haunted 2D side-view endless runner made with HTML, CSS, vanilla JavaScript, Canvas and Web Audio.
-No frameworks, libraries, build tools or asset files. All art is drawn with code and all sound is generated with Web Audio.
+> A haunted 2D side-view endless runner. Outrun the Hollow.
 
-## Goal
+![Gravelight icon](images/icon-192.png)
 
-Run from the Hollow. Jump roots, spikes, gaps and falling trees. Slide under branches. Collect soul orbs and lanterns to widen your light and push the Hollow back.
+Gravelight is built with HTML, CSS, vanilla JavaScript, Canvas and Web Audio. It has no frameworks, libraries or build tools. The game art is drawn with code, and all sounds are generated with Web Audio. The only image files are the app icons.
+
+## Contents
+
+- [How to play](#how-to-play)
+- [Controls](#controls)
+- [Features](#features)
+- [Getting started](#getting-started)
+- [Install and offline play](#install-and-offline-play)
+- [Save data](#save-data)
+- [Project structure](#project-structure)
+
+## How to play
+
+Run from the Hollow for as long as you can. Jump over roots, spikes, gaps and falling trees, and slide under branches. Collect soul orbs and lanterns to widen your light and push the Hollow back.
 
 ## Controls
 
 | Action | Keyboard | Phone |
 |---|---|---|
-| Jump | Space, Up, W | Swipe up |
-| Slide | Down, S | Swipe down |
-| Pause | P, Esc | Pause button |
-| Hitboxes (debug) | H | — |
-
-Volume is set only in **Settings** (0 to 100).
+| Jump | `Space`, `Up`, `W` | Swipe up |
+| Slide | `Down`, `S` | Swipe down |
+| Pause | `P`, `Esc` | Pause button |
+| Show hitboxes (debug) | `H` | Not available |
 
 ## Features
 
-- Automatic running; speed rises from 220 to 420 world units/s.
-- Jump buffering; swiping down mid-air fast-drops into a slide.
-- Obstacles: roots, spikes, gaps, hanging branches, falling trees.
-- Jump scares: falling tree (jump), dropping branch (slide), bursting ground spikes (jump). They stay hidden until 0.5s before arrival, then appear fast with a loud cue and shake. No warning text.
-- Soul orbs (currency): each orb widens the glow slightly (max +100, fades after 3s). Every 10 orbs pushes the Hollow back by 0.1.
-- Lanterns: extra light and a bigger push-back.
-- Power-ups: Shield (absorbs one hit, not pits), Magnet (pulls orbs), Immortality (no damage, no falls; pits are covered with planks). HUD shows active timers.
-- Injury: the first hit makes you injured (limp, hunched, torn outfit, thin wounds, red edge flash, pain sound) and the Hollow holds at closeness 0.6 or higher. 10s of clean running heals. A second hit while injured ends the run. Pits still end the run unless immortal.
-- Darkness alpha never exceeds 0.7; obstacles remain readable without orbs or lanterns.
-- Shop: outfits (Wanderer free, Gravedigger 150, Crimson 300, Spectre 600; cosmetic only, same hitbox) and temporary upgrades for Shield, Magnet and Immortality (Lv1 +30% for 100 coins, Lv2 +60% for 220 coins; each lasts 5 runs, buying resets to 5, levels do not stack).
-- Settings: volume slider and Reset Progress (custom dialog; Cancel focused by default; deletes coins, outfits, upgrades and high scores, keeps volume).
-- Screens: animated menu, Shop, Settings, Help, High Score (top 5), Pause, Game Over.
-- Auto-pause when the tab is hidden. Sound starts after the first tap or key press.
+### Running and obstacles
+
+- Automatic running, with speed rising from 220 to 420 world units per second
+- Jump buffering, and swiping down in mid-air to fast-drop into a slide
+- Obstacles: roots, spikes, gaps, hanging branches and falling trees
+- Jump scares: falling trees, dropping branches and bursting ground spikes. They stay hidden until 0.5 s before arrival, then appear with a loud cue and screen shake
+- Darkness is capped at 0.7 opacity, so obstacles stay readable
+
+### Collectibles and power-ups
+
+| Item | Effect |
+|---|---|
+| Soul orb | Currency. Widens your glow (up to +100, fades after 3 s). Every 10 orbs pushes the Hollow back by 0.1 |
+| Lantern | Extra light and a bigger push-back |
+| Shield | Absorbs one hit (does not protect from pits) |
+| Magnet | Pulls in orbs |
+| Immortality | No damage or falls; pits are covered with planks |
+
+The HUD shows the timers of active power-ups.
+
+### Injury system
+
+- The first hit injures you: you limp and hunch, your outfit tears, the screen edge flashes red, and the Hollow stays close (closeness 0.6 or higher)
+- 10 seconds of clean running heals you
+- A second hit while injured ends the run
+- Falling into a pit ends the run unless you are immortal
+
+### Shop
+
+**Outfits** are cosmetic only and share the same hitbox.
+
+| Outfit | Price |
+|---|---|
+| Wanderer | Free |
+| Gravedigger | 150 |
+| Crimson | 300 |
+| Spectre | 600 |
+
+**Upgrades** are available for Shield, Magnet and Immortality.
+
+| Level | Boost | Price |
+|---|---|---|
+| Lv1 | +30% | 100 |
+| Lv2 | +60% | 220 |
+
+Each upgrade lasts 5 runs. Buying again resets it to 5 runs, and levels do not stack.
+
+### Menus
+
+- Animated main menu, Shop, Settings, Help, High Score (top 5), Pause and Game Over screens
+- Volume slider (0 to 100) in Settings
+- Reset Progress deletes coins, outfits, upgrades and high scores, but keeps your volume
+- The game pauses automatically when the tab is hidden
+- Sound starts after your first tap or key press
+
+## Getting started
+
+1. Clone or download this repository.
+2. Open the folder in VS Code.
+3. Start **Live Server** on `index.html`.
+
+A local server is needed for the service worker to run. Opening the file directly will not work.
+
+## Install and offline play
+
+Gravelight is a Progressive Web App. Open it in a supported browser and choose **Install** or **Add to Home Screen**.
+
+After the first successful load, the game works offline. When you are online, the service worker checks for updates in the background, and they apply on a later launch.
 
 ## Save data
 
-Stored in `localStorage` through `js/core/storage.js`, wrapped in try/catch with safe defaults:
+Progress is stored in `localStorage` through `js/core/storage.js`, with safe defaults if reading or writing fails.
 
-- `gravelight.scores`: top 5 scores
-- `gravelight.profile`: coins, owned outfits, equipped outfit, upgrades, volume
-- `gravelight.muted`: legacy key, migrated to volume 0/80 on first load
-
-## Run locally
-
-Open the folder in VS Code and start Live Server on `index.html`.
+| Key | Contents |
+|---|---|
+| `gravelight.scores` | Top 5 scores |
+| `gravelight.profile` | Coins, owned and equipped outfits, upgrades, volume |
+| `gravelight.muted` | Legacy key, migrated to volume 0 or 80 on first load |
 
 ## Project structure
 
 ```
 gravelight/
-├── index.html            # canvas, HUD and menu screens
+├── index.html          # Canvas, HUD, menu screens and reset dialog
+├── manifest.json       # Web app manifest
+├── sw.js               # Service worker for offline play
 ├── README.md
 ├── css/
-│   └── style.css         # layout and menu styling
+│   └── style.css       # Layout and menu styling
+├── images/
+│   ├── icon-192.png    # App icon
+│   └── icon-512.png    # App icon
 └── js/
-    ├── main.js           # game modes, update and render
-    ├── config.js         # tuning values
+    ├── main.js         # Game modes, update and render
+    ├── config.js       # Tuning values
     ├── audio/
-    │   └── sound.js      # generated sounds
+    │   └── sound.js    # Generated sounds
     ├── core/
-    │   ├── canvas.js     # screen scaling
-    │   ├── input.js      # keyboard and swipes
-    │   ├── loop.js       # fixed-timestep game loop
-    │   └── storage.js    # saved data
+    │   ├── canvas.js   # Screen scaling
+    │   ├── input.js    # Keyboard and swipes
+    │   ├── loop.js     # Fixed-timestep game loop
+    │   └── storage.js  # Saved data
     ├── entities/
-    │   ├── monster.js    # the Hollow
-    │   └── player.js     # the runner
+    │   ├── monster.js  # The Hollow
+    │   └── player.js   # The runner
     ├── render/
-    │   ├── background.js # scenery
-    │   └── effects.js    # darkness and screen shake
+    │   ├── background.js  # Scenery
+    │   └── effects.js     # Darkness, screen shake and injury flash
     ├── ui/
-    │   └── screens.js    # menu screens
+    │   └── screens.js     # Menu screens
     └── world/
-        ├── chunks.js     # obstacle types and path pieces
-        ├── collision.js  # hit and fall checks
-        ├── events.js     # haunted events
-        ├── items.js      # orbs and pickups
-        ├── path.js       # spawning and drawing obstacles
-        └── shopData.js   # shop items and prices
+        ├── chunks.js      # Obstacle types and path pieces
+        ├── collision.js   # Hit and fall checks
+        ├── events.js      # Haunted events and jump scares
+        ├── items.js       # Orbs, lanterns and power-ups
+        ├── path.js        # Spawning and drawing obstacles
+        └── shopData.js    # Outfits, upgrades and prices
 ```

@@ -393,3 +393,9 @@ document.getElementById('game').addEventListener('touchmove', (e) => e.preventDe
 
 render(1);
 startMenuLoop();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
