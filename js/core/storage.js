@@ -1,6 +1,15 @@
 // localStorage can fail (for example in private mode), so every call is guarded
 const SCORES = 'gravelight.scores';
-const MUTED = 'gravelight.muted';
+const MUTED = 'gravelight.muted';   // old key, kept only for migration
+const PROFILE = 'gravelight.profile';
+
+const DEFAULT_PROFILE = {
+  coins: 0,
+  outfits: { wanderer: true },   // owned outfits
+  equipped: 'wanderer',
+  upgrades: {},                  // e.g. { shield: { level: 1, runs: 4 } }
+  volume: 80                     // 0 to 100
+};
 
 function read(key, fallback) {
   try {
@@ -29,4 +38,42 @@ export function addScore(score) {
   const best = [...scores, score].sort((a, b) => b - a).slice(0, 5);
   write(SCORES, best);
   return { isRecord, best: best[0] };
+}
+
+// --- Profile: coins, outfits, upgrades and volume -------------------------
+
+// Merge saved data onto the defaults so missing fields never crash anything
+function cleanProfile(saved) {
+  const p = { ...DEFAULT_PROFILE, ...(saved || {}) };
+  p.coins = Math.max(0, Math.floor(Number(p.coins) || 0));
+  p.volume = Math.max(0, Math.min(100, Number(p.volume ?? DEFAULT_PROFILE.volume)));
+  p.outfits = { wanderer: true, ...(p.outfits || {}) };
+  p.equipped = typeof p.equipped === 'string' && p.outfits[p.equipped] ? p.equipped : 'wanderer';
+  p.upgrades = p.upgrades && typeof p.upgrades === 'object' ? p.upgrades : {};
+  return p;
+}
+
+export function loadProfile() {
+  const saved = read(PROFILE, null);
+  if (saved) return cleanProfile(saved);
+
+  // First time with the new save format: migrate the old muted flag
+  const profile = cleanProfile(null);
+  if (loadMuted() === true) profile.volume = 0;
+  write(PROFILE, profile);
+  return profile;
+}
+
+export function saveProfile(profile) {
+  write(PROFILE, cleanProfile(profile));
+}
+
+export function loadVolume() {
+  return loadProfile().volume;
+}
+
+export function saveVolume(volume) {
+  const profile = loadProfile();
+  profile.volume = Math.max(0, Math.min(100, Number(volume) || 0));
+  saveProfile(profile);
 }

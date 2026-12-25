@@ -8,16 +8,16 @@ import { createEvents } from './world/events.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
-import { loadScores, loadMuted, saveMuted, addScore } from './core/storage.js';
+import { loadScores, loadVolume, saveVolume, addScore } from './core/storage.js';
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
 import { drawBackground } from './render/background.js';
 import { createShake, drawDarkness } from './render/effects.js';
 
 const shake = createShake();
-const sound = createSound(loadMuted());
+const sound = createSound(loadVolume());
 const screens = createScreens(handleAction);
-screens.setMuted(loadMuted());
+screens.setMuted(sound.getVolume() === 0);
 
 let mode = 'menu';   // 'menu', 'playing', 'paused' or 'over'
 
@@ -182,7 +182,7 @@ function handleAction(action) {
 
 function toggleMute() {
   const muted = sound.toggleMute();
-  saveMuted(muted);
+  saveVolume(sound.getVolume());
   screens.setMuted(muted);
 }
 

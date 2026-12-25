@@ -1,10 +1,10 @@
 import { CONFIG } from '../config.js';
 
 // Every sound is made here with the Web Audio API: no audio files.
-export function createSound(startMuted = false) {
+export function createSound(startVolume = 80) {
   let ctx = null;
   let master, noiseBuffer;
-  let muted = startMuted;
+  let volume = Math.max(0, Math.min(100, Number(startVolume) || 0));
   let stepTimer = 0, heavyTimer = 0, growlTimer = 2;
 
   // Browsers only allow audio after a tap or key press
@@ -14,7 +14,7 @@ export function createSound(startMuted = false) {
       if (!AudioContext) return;
       ctx = new AudioContext();
       master = ctx.createGain();
-      master.gain.value = muted ? 0 : 0.8;
+      master.gain.value = volume / 100;
       master.connect(ctx.destination);
 
       // Two seconds of random noise, reused for wind, steps and scrapes
@@ -27,37 +27,37 @@ export function createSound(startMuted = false) {
   }
 
   // A gain node that fades in quickly, then fades out
-  function envelope(volume, duration) {
+  function envelope(vol, duration) {
     const gain = ctx.createGain();
     const now = ctx.currentTime;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     gain.connect(master);
     return gain;
   }
 
   // A pitched sound that slides from one frequency to another
-  function tone(type, from, to, duration, volume) {
+  function tone(type, from, to, duration, vol) {
     if (!ctx) return;
     const osc = ctx.createOscillator();
     osc.type = type;
     osc.frequency.setValueAtTime(from, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(to, ctx.currentTime + duration);
-    osc.connect(envelope(volume, duration));
+    osc.connect(envelope(vol, duration));
     osc.start();
     osc.stop(ctx.currentTime + duration);
   }
 
   // A burst of filtered noise
-  function hiss(frequency, duration, volume) {
+  function hiss(frequency, duration, vol) {
     if (!ctx) return;
     const source = ctx.createBufferSource();
     source.buffer = noiseBuffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = frequency;
-    source.connect(filter).connect(envelope(volume, duration));
+    source.connect(filter).connect(envelope(vol, duration));
     source.start(ctx.currentTime, Math.random());
     source.stop(ctx.currentTime + duration);
   }
@@ -76,15 +76,15 @@ export function createSound(startMuted = false) {
     const depth = ctx.createGain();
     depth.gain.value = 200;
     lfo.connect(depth).connect(filter.frequency);
-    const volume = ctx.createGain();
-    volume.gain.value = 0.12;
-    source.connect(filter).connect(volume).connect(master);
+    const windVolume = ctx.createGain();
+    windVolume.gain.value = 0.12;
+    source.connect(filter).connect(windVolume).connect(master);
     source.start();
     lfo.start();
   }
 
   // A buzzing tone with a fast wobble
-  function growl(volume) {
+  function growl(vol) {
     const duration = 0.9;
     const osc = ctx.createOscillator();
     osc.type = 'sawtooth';
@@ -99,7 +99,7 @@ export function createSound(startMuted = false) {
     const depth = ctx.createGain();
     depth.gain.value = 0.6;
     lfo.connect(depth).connect(wobble.gain);
-    osc.connect(filter).connect(wobble).connect(envelope(volume, duration));
+    osc.connect(filter).connect(wobble).connect(envelope(vol, duration));
     for (const node of [osc, lfo]) {
       node.start();
       node.stop(ctx.currentTime + duration);
@@ -118,9 +118,9 @@ export function createSound(startMuted = false) {
 
     heavyTimer -= dt;
     if (heavyTimer <= 0) {
-      const volume = 0.05 + closeness * closeness * 0.8;
-      tone('sine', 140, 50, 0.2, volume);
-      hiss(400, 0.15, volume);
+      const vol = 0.05 + closeness * closeness * 0.8;
+      tone('sine', 140, 50, 0.2, vol);
+      hiss(400, 0.15, vol);
       heavyTimer = 0.6 - closeness * 0.3;
     }
 
@@ -143,10 +143,19 @@ export function createSound(startMuted = false) {
     flicker: () => [0, 150, 320].forEach((ms) => setTimeout(() => tone('square', 900, 200, 0.07, 0.15), ms)),
     lantern: () => [440, 554, 659].forEach((f) => tone('triangle', f, f * 1.5, 0.8, 0.15)),
     pause: () => ctx?.suspend(),
+
+    // Volume is 0 to 100. Kept for the Settings slider (Stage 2).
+    setVolume(v) {
+      volume = Math.max(0, Math.min(100, Number(v) || 0));
+      if (master) master.gain.value = volume / 100;
+    },
+    getVolume: () => volume,
+
+    // Old mute API kept working so nothing breaks before Stage 2 removes the button
     toggleMute() {
-      muted = !muted;
-      if (master) master.gain.value = muted ? 0 : 0.8;
-      return muted;
+      volume = volume > 0 ? 0 : 80;
+      if (master) master.gain.value = volume / 100;
+      return volume === 0;
     }
   };
 }
