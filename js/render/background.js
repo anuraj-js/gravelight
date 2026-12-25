@@ -70,7 +70,7 @@ function repeat(scroll, spacing, width, margin, draw) {
   }
 }
 
-export function drawBackground(view, distance) {
+export function drawBackground(view, distance, menuMode = false) {
   const { ctx, width, height, groundY } = view;
   const time = performance.now() / 1000;
   checkSpeed();
@@ -86,9 +86,11 @@ export function drawBackground(view, distance) {
     ctx.fillRect(noise(i) * width, noise(i + 99) * (groundY - 120), 2, 2);
   }
 
+  // Moon: gently pulses in the menu
+  const moonPulse = menuMode ? Math.sin(time * 1.4) * 2 : 0;
   ctx.fillStyle = '#e8e2cc';
   ctx.beginPath();
-  ctx.arc(width * 0.78, groundY - 200, 28, 0, Math.PI * 2);
+  ctx.arc(width * 0.78, groundY - 200, 28 + moonPulse, 0, Math.PI * 2);
   ctx.fill();
 
   // Far things scroll slowly, which gives a sense of depth
@@ -113,6 +115,17 @@ export function drawBackground(view, distance) {
     ctx.fillStyle = `rgba(255,196,92,${flicker})`;
     ctx.fillRect(x - 5, groundY - 101, 10, 14);
   });
+
+  // In the menu, a faint glimpse of the Hollow's eyes drifting in the dark
+  if (menuMode) {
+    const drift = (time * 18) % (width + 160) - 80;
+    const blink = Math.sin(time * 0.9) > 0.92 ? 0 : 1;
+    ctx.fillStyle = `rgba(255,74,61,${0.35 * blink})`;
+    ctx.beginPath();
+    ctx.arc(drift, groundY - 120 + Math.sin(time * 1.3) * 6, 3, 0, Math.PI * 2);
+    ctx.arc(drift + 10, groundY - 121 + Math.sin(time * 1.3) * 6, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (fogOn) {
     repeat(distance * 0.7 + time * 15, 300, width, 250, (x) => {

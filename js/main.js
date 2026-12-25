@@ -8,7 +8,7 @@ import { createEvents } from './world/events.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
-import { loadScores, loadVolume, saveVolume, addScore } from './core/storage.js';
+import { loadScores, loadVolume, saveVolume, loadProfile, addScore } from './core/storage.js';
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
 import { drawBackground } from './render/background.js';
@@ -17,7 +17,6 @@ import { createShake, drawDarkness } from './render/effects.js';
 const shake = createShake();
 const sound = createSound(loadVolume());
 const screens = createScreens(handleAction);
-screens.setMuted(sound.getVolume() === 0);
 
 let mode = 'menu';   // 'menu', 'playing', 'paused' or 'over'
 
@@ -25,6 +24,11 @@ let mode = 'menu';   // 'menu', 'playing', 'paused' or 'over'
 let state, player, monster, path, items, events;
 let view = null;
 let showHitbox = false;   // press H to toggle
+
+// Menu background animation: a separate cheap loop, never two at once
+let menuDistance = 0;
+let menuLoopId = null;
+let menuLast = 0;
 
 function reset() {
   state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, pose: 'run', lantern: 0 };
@@ -90,6 +94,7 @@ const score = () => Math.floor(state.distance / 10) + state.orbs * CONFIG.ORB_PO
 function endRun(title) {
   mode = 'over';
   loop.stop();
+  stopMenuLoop();
   sound.death();
   screens.showGameOver(title, score(), addScore(score()));
 }
@@ -103,30 +108,34 @@ function render(alpha) {
   ctx.save();
   shake.apply(ctx);
 
-  drawBackground(view, distance);
+  drawBackground(view, distance, mode === 'menu');
 
-  path.draw(view, distance, showHitbox, state.speed);
-  items.draw(view, distance);
-  monster.draw(view, alpha);
-  player.draw(view, alpha);
+  if (mode !== 'menu') {
+    path.draw(view, distance, showHitbox, state.speed);
+    items.draw(view, distance);
+    monster.draw(view, alpha);
+    player.draw(view, alpha);
+  }
 
-  // Light around the runner: wider with a lantern, tighter in a blackout
-  const dark = events.darkness();
-  const lit = state.lantern > 0;
-  const normal = lit ? 540 : 430;
-  const small = Math.max(260, state.speed * 1.1);   // still enough time to react
-  const base = lit ? 0.3 : 0.55;
-  drawDarkness(view, width * CONFIG.PLAYER_X_RATIO + 14, groundY - 30,
-    normal + (small - normal) * dark,
-    base + ((lit ? 0.7 : 0.96) - base) * dark);
+  if (mode !== 'menu') {
+    // Light around the runner: wider with a lantern, tighter in a blackout
+    const dark = events.darkness();
+    const lit = state.lantern > 0;
+    const normal = lit ? 540 : 430;
+    const small = Math.max(260, state.speed * 1.1);   // still enough time to react
+    const base = lit ? 0.3 : 0.55;
+    drawDarkness(view, width * CONFIG.PLAYER_X_RATIO + 14, groundY - 30,
+      normal + (small - normal) * dark,
+      base + ((lit ? 0.7 : 0.96) - base) * dark);
+  }
 
-  if (events.text()) {
+  if (events.text() && mode !== 'menu') {
     ctx.fillStyle = '#ffd27a';
     ctx.font = 'bold 28px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(events.text(), width / 2, groundY - 190);
   }
-  if (showHitbox) {
+  if (showHitbox && mode !== 'menu') {
     const box = player.getHitbox(view);
     ctx.strokeStyle = '#66ff99';
     ctx.lineWidth = 1;
@@ -139,9 +148,36 @@ function render(alpha) {
 
 const loop = createLoop(update, (alpha) => render(mode === 'playing' ? alpha : 1));
 
+// --- Menu background loop (separate from the game loop) --------------------
+
+function menuFrame(now) {
+  menuLoopId = null;
+  if (mode !== 'menu' || document.hidden) return;
+  const dt = Math.min((now - menuLast) / 1000, CONFIG.MAX_FRAME);
+  menuLast = now;
+  menuDistance += CONFIG.MENU_SCROLL_SPEED * dt;
+  render(1);
+  menuLoopId = requestAnimationFrame(menuFrame);
+}
+
+function startMenuLoop() {
+  if (menuLoopId !== null || document.hidden) return;
+  menuLast = performance.now();
+  menuLoopId = requestAnimationFrame(menuFrame);
+}
+
+function stopMenuLoop() {
+  if (menuLoopId !== null) cancelAnimationFrame(menuLoopId);
+  menuLoopId = null;
+}
+
+// --- Mode changes ----------------------------------------------------------
+
 function startRun() {
+  stopMenuLoop();
   reset();
   mode = 'playing';
+  document.body.classList.add('playing');
   screens.hide();
   sound.unlock();
   loop.start();
@@ -151,12 +187,14 @@ function pause() {
   if (mode !== 'playing') return;
   mode = 'paused';
   loop.stop();
+  document.body.classList.remove('playing');
   sound.pause();
   screens.show('pause');
 }
 
 function resume() {
   mode = 'playing';
+  document.body.classList.add('playing');
   screens.hide();
   sound.unlock();
   loop.start();
@@ -164,26 +202,33 @@ function resume() {
 
 function toMenu() {
   mode = 'menu';
+  document.body.classList.remove('playing');
   reset();
-  render(1);
   screens.show('menu');
+  startMenuLoop();
 }
 
 // Every button on the page ends up here
-function handleAction(action) {
+function handleAction(action, value) {
   if (action === 'play') startRun();
   if (action === 'pause') pause();
   if (action === 'resume') resume();
   if (action === 'menu') toMenu();
   if (action === 'scores') screens.showScores(loadScores());
-  if (action === 'mute') toggleMute();
+  if (action === 'shop') screens.show('shop');
+  if (action === 'settings') screens.show('settings');
+  if (action === 'help') screens.show('help');
+  if (action === 'volume') {
+    sound.setVolume(value);
+    saveVolume(value);
+  }
+  if (action === 'get-volume') return sound.getVolume();
+  if (action === 'get-coins') return loadProfile().coins;
+  if (action === 'reset-progress') {
+    // Stage 3 replaces this with the custom dialog
+    screens.show('settings');
+  }
   if (mode === 'paused') sound.pause();   // tapping a button must not restart the wind
-}
-
-function toggleMute() {
-  const muted = sound.toggleMute();
-  saveVolume(sound.getVolume());
-  screens.setMuted(muted);
 }
 
 // Start the audio on the first tap or key press
@@ -199,26 +244,37 @@ setupInput({
 });
 
 window.addEventListener('keydown', (e) => {
-  if ((e.code === 'Space' || e.code === 'Enter') && screens.isOpen()) {
+  // A future dialog gets priority; for now check the overlay screen
+  const inMenu = screens.isOpen();
+  if ((e.code === 'Space' || e.code === 'Enter') && inMenu) {
     e.preventDefault();
     if (!e.repeat) screens.pressPrimary();
+    return;
   }
   if (e.repeat) return;
   if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (inMenu && screens.activeScreen() !== 'pause') {
+      if (screens.activeScreen() !== 'menu') toMenu();
+      return;
+    }
     if (mode === 'playing') pause();
     else if (mode === 'paused') resume();
   }
-  if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyH') showHitbox = !showHitbox;
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) {
+    if (mode === 'menu') startMenuLoop();
+    return;
+  }
   pause();
   sound.pause();
+  stopMenuLoop();
 });
 
-// Stop older iPhones from scrolling the page
-document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+// Stop older iPhones from scrolling the page, but only on the canvas
+document.getElementById('game').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
 render(1);   // draw the scene behind the menu
+startMenuLoop();

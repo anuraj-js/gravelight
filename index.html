@@ -12,7 +12,6 @@
   <header id="hud">
     <span id="score"></span>
     <div>
-      <button id="mute" data-action="mute">Sound on</button>
       <button id="pauseButton" data-action="pause" hidden>Pause</button>
     </div>
   </header>
@@ -22,11 +21,44 @@
       <h1>Gravelight</h1>
       <p>Swipe up or press Space to jump.<br>Swipe down or press ↓ to slide.</p>
       <button class="primary" data-action="play">Play</button>
-      <button data-action="scores">High scores</button>
+      <button data-action="shop">Shop</button>
+      <button data-action="settings">Settings</button>
+      <button data-action="help">Help</button>
+      <button data-action="scores">High Score</button>
+    </section>
+
+    <section data-screen="shop" hidden>
+      <h2>Shop</h2>
+      <p>Coins: <span id="shopCoins">0</span></p>
+      <p class="note">Outfits and upgrades arrive in a later stage.</p>
+      <button class="primary" data-action="menu">Back</button>
+    </section>
+
+    <section data-screen="settings" hidden>
+      <h2>Settings</h2>
+      <label class="volume-row">
+        <span>Volume</span>
+        <input id="volumeSlider" type="range" min="0" max="100" step="1" value="80">
+        <span id="volumeValue">80</span>
+      </label>
+      <button data-action="reset-progress">Reset Progress</button>
+      <button class="primary" data-action="menu">Back</button>
+    </section>
+
+    <section data-screen="help" hidden>
+      <h2>Help</h2>
+      <div class="help-body">
+        <p><strong>Goal:</strong> run from the Hollow. Jump roots, spikes, gaps and falling trees. Slide under branches.</p>
+        <p><strong>Controls:</strong> Space / Up / W or swipe up to jump. Down / S or swipe down to slide. P or Esc to pause.</p>
+        <p><strong>Hazards:</strong> a hit makes you stumble and the Hollow gets closer. A gap or being caught ends the run.</p>
+        <p><strong>Lights:</strong> collect soul orbs and lanterns. Every 10 orbs pushes the Hollow back.</p>
+        <p><strong>Injury:</strong> coming in a later stage.</p>
+      </div>
+      <button class="primary" data-action="menu">Back</button>
     </section>
 
     <section data-screen="scores" hidden>
-      <h2>High scores</h2>
+      <h2>High Score</h2>
       <ol id="scoreList"></ol>
       <button class="primary" data-action="menu">Back</button>
     </section>
@@ -34,14 +66,14 @@
     <section data-screen="pause" hidden>
       <h2>Paused</h2>
       <button class="primary" data-action="resume">Resume</button>
-      <button data-action="menu">Main menu</button>
+      <button data-action="menu">Main Menu</button>
     </section>
 
     <section data-screen="over" hidden>
       <h2 id="overTitle"></h2>
       <p id="overScore"></p>
       <button class="primary" data-action="play">Run again</button>
-      <button data-action="menu">Main menu</button>
+      <button data-action="menu">Main Menu</button>
     </section>
   </main>
 
