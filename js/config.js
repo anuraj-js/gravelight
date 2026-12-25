@@ -24,5 +24,13 @@ export const CONFIG = {
   GRAVITY: 1700,         // pull back to the ground
   SLIDE_TIME: 0.65,      // seconds
   JUMP_BUFFER: 0.12,     // an early jump press is remembered this long
-  SWIPE_DISTANCE: 24     // screen pixels a finger must move
+  SWIPE_DISTANCE: 24,    // screen pixels a finger must move
+
+  FORGIVENESS: 4,        // collision box is this much smaller
+  HURT_TIME: 0.8,        // no second hit during this time
+  STUMBLE_SLOWDOWN: 0.75,
+  SHAKE_TIME: 0.35,
+  SHAKE_SIZE: 14,
+  ORB_CHANCE: 0.6,       // chance an obstacle has orbs
+  ORB_POINTS: 10
 };

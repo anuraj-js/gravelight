@@ -11,6 +11,7 @@ export function createPlayer() {
     slideTimer: 0,
     jumpBuffer: 0,
     slideQueued: false,
+    hurt: 0,        // seconds of stumble protection left
     phase: 0,       // where we are in the running cycle
     previousPhase: 0
   };
@@ -35,7 +36,12 @@ export function createPlayer() {
     }
   }
 
+  function stumble() {
+    player.hurt = CONFIG.HURT_TIME;
+  }
+
   function update(dt, speed) {
+    player.hurt = Math.max(0, player.hurt - dt);
     player.previousPhase = player.phase;
     player.previousLift = player.lift;
     // The legs move in step with the distance covered
@@ -142,6 +148,8 @@ export function createPlayer() {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 6;
+    // Blink while recovering from a stumble
+    if (Math.floor(player.hurt * 10) % 2) ctx.globalAlpha = 0.35;
 
     if (player.state === 'slide') {
       drawSlide(ctx);
@@ -184,5 +192,5 @@ export function createPlayer() {
     ctx.restore();
   }
 
-  return { data: player, jump, slide, update, draw, getHitbox };
+  return { data: player, jump, slide, stumble, update, draw, getHitbox };
 }

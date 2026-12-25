@@ -12,14 +12,15 @@ export function createLoop(update, render) {
     last = now;
     accumulator += delta;
 
-    while (accumulator >= CONFIG.STEP) {
+    // frameId becomes null if update() calls stop()
+    while (frameId !== null && accumulator >= CONFIG.STEP) {
       update(CONFIG.STEP);
       accumulator -= CONFIG.STEP;
     }
 
     // alpha (0 to 1) says how far we are between two updates
     render(accumulator / CONFIG.STEP);
-    frameId = requestAnimationFrame(frame);
+    if (frameId !== null) frameId = requestAnimationFrame(frame);
   }
 
   return {
