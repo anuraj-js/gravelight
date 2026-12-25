@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { setupCanvas } from './core/canvas.js';
 import { createLoop } from './core/loop.js';
+import { setupInput } from './core/input.js';
 import { createPlayer } from './entities/player.js';
 
 const hud = document.getElementById('hud');
@@ -79,6 +80,13 @@ function resume() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
+// Registered before "resume", so the key that unpauses doesn't also jump
+const isPlaying = () => pauseScreen.hidden;
+setupInput({
+  jump: () => { if (isPlaying()) player.jump(); },
+  slide: () => { if (isPlaying()) player.slide(); }
+});
+
 pauseScreen.addEventListener('pointerdown', resume);
 window.addEventListener('keydown', resume);
 window.addEventListener('keydown', (e) => {

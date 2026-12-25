@@ -11,5 +11,12 @@ export const CONFIG = {
 
   PLAYER_WIDTH: 28,      // hitbox size
   PLAYER_HEIGHT: 56,
-  STRIDE_LENGTH: 90      // distance covered in one full running cycle
+  SLIDE_HEIGHT: 28,      // hitbox height while sliding
+  STRIDE_LENGTH: 90,     // distance covered in one full running cycle
+
+  JUMP_SPEED: 560,       // upward speed at take-off
+  GRAVITY: 1700,         // pull back to the ground
+  SLIDE_TIME: 0.65,      // seconds
+  JUMP_BUFFER: 0.12,     // an early jump press is remembered this long
+  SWIPE_DISTANCE: 24     // screen pixels a finger must move
 };
