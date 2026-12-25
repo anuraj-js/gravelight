@@ -1,12 +1,15 @@
 import { CONFIG } from './config.js';
 import { setupCanvas } from './core/canvas.js';
 import { createLoop } from './core/loop.js';
+import { createPlayer } from './entities/player.js';
 
 const hud = document.getElementById('hud');
 const pauseScreen = document.getElementById('pause');
 
 // Game state is kept separate from screen size, so rotating never resets it
 const state = { distance: 0, previous: 0, time: 0 };
+const player = createPlayer();
+let showHitbox = false;   // press H to toggle
 
 const view = setupCanvas(document.getElementById('game'), () => render(1));
 
@@ -14,6 +17,7 @@ function update(dt) {
   state.previous = state.distance;
   state.distance += CONFIG.SPEED * dt;   // speed x time
   state.time += dt;
+  player.update(dt, CONFIG.SPEED);
 }
 
 function render(alpha) {
@@ -21,7 +25,8 @@ function render(alpha) {
   draw(view, alpha);
 }
 
-function draw({ ctx, width, height, groundY }, alpha) {
+function draw(view, alpha) {
+  const { ctx, width, height, groundY } = view;
   // Blend between the last two updates for smooth motion
   const distance = state.previous + (state.distance - state.previous) * alpha;
 
@@ -45,11 +50,14 @@ function draw({ ctx, width, height, groundY }, alpha) {
     ctx.fillRect(x, groundY, 70, 14);
   }
 
-  // Placeholder runner with a small bob
-  const x = width * CONFIG.PLAYER_X_RATIO;
-  const bob = Math.abs(Math.sin(distance / 30)) * 6;
-  ctx.fillStyle = '#f0a640';
-  ctx.fillRect(x, groundY - 56 - bob, 32, 56);
+  player.draw(view, alpha);
+
+  if (showHitbox) {
+    const box = player.getHitbox(view);
+    ctx.strokeStyle = '#66ff99';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(box.x, box.y, box.width, box.height);
+  }
 
   hud.textContent = `Distance ${Math.floor(distance / 10)} m`;
 }
@@ -73,6 +81,9 @@ document.addEventListener('visibilitychange', () => {
 });
 pauseScreen.addEventListener('pointerdown', resume);
 window.addEventListener('keydown', resume);
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyH') showHitbox = !showHitbox;
+});
 
 // Stop older iPhones from scrolling the page
 document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });

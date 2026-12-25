@@ -7,5 +7,9 @@ export const CONFIG = {
   MAX_DPR: 2,            // cap sharpness to save low-end phones
   GROUND_RATIO: 0.72,    // ground height, as a fraction of the screen
   PLAYER_X_RATIO: 0.22,  // runner position, as a fraction of the width
-  SPEED: 220             // world units per second
+  SPEED: 220,            // world units per second
+
+  PLAYER_WIDTH: 28,      // hitbox size
+  PLAYER_HEIGHT: 56,
+  STRIDE_LENGTH: 90      // distance covered in one full running cycle
 };
