@@ -32,5 +32,10 @@ export const CONFIG = {
   SHAKE_TIME: 0.35,
   SHAKE_SIZE: 14,
   ORB_CHANCE: 0.6,       // chance an obstacle has orbs
-  ORB_POINTS: 10
+  ORB_POINTS: 10,
+
+  MONSTER_START: 0.2,        // 0 = far behind, 1 = caught
+  MONSTER_GAIN: 0.35,        // closer by this much per stumble
+  MONSTER_FALL_BACK: 0.03,   // further away per second of clean running
+  MONSTER_EASE: 4            // how quickly it glides to its new place
 };

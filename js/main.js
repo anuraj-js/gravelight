@@ -3,6 +3,7 @@ import { setupCanvas } from './core/canvas.js';
 import { createLoop } from './core/loop.js';
 import { setupInput } from './core/input.js';
 import { createPlayer } from './entities/player.js';
+import { createMonster } from './entities/monster.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
@@ -14,13 +15,14 @@ const message = overlay.querySelector('p');
 const shake = createShake();
 
 // Everything that belongs to one run is rebuilt by reset()
-let state, player, path, items;
+let state, player, monster, path, items;
 let view = null;
 let showHitbox = false;   // press H to toggle
 
 function reset() {
   state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, over: false, overAt: 0 };
   player = createPlayer();
+  monster = createMonster();
   path = createPath();
   items = createItems();
 }
@@ -34,11 +36,16 @@ function update(dt) {
   state.distance += state.speed * dt;   // speed x time
   shake.update(dt);
   player.update(dt, state.speed);
+  monster.update(dt);
   path.update(state.distance, state.speed, view.width);
 
   const result = checkObstacles(path.obstacles(), state.distance, player.data);
   if (result === 'hit') stumble();
-  if (result === 'fall') return endRun();
+  if (result === 'fall') {
+    player.data.lift = player.data.previousLift = -30;   // sink into the gap
+    return endRun('You fell');
+  }
+  if (monster.hasCaught()) return endRun('The Hollow caught you');
 
   state.orbs += items.update(state.distance, path.obstacles(), player.data);
 }
@@ -47,17 +54,16 @@ function stumble() {
   player.stumble();
   shake.start();
   state.speed = Math.max(CONFIG.SPEED, state.speed * CONFIG.STUMBLE_SLOWDOWN);
-  // Stage 6: the monster will move closer here
+  monster.approach();
 }
 
 const score = () => Math.floor(state.distance / 10) + state.orbs * CONFIG.ORB_POINTS;
 
-function endRun() {
+function endRun(title) {
   state.over = true;
   state.overAt = performance.now();
-  player.data.lift = player.data.previousLift = -30;   // sink into the gap
   loop.stop();
-  showOverlay(`You fell<br><small>Score ${score()}. Tap or press a key to run again</small>`);
+  showOverlay(`${title}<br><small>Score ${score()}. Tap or press a key to run again</small>`);
 }
 
 function render(alpha) {
@@ -88,6 +94,7 @@ function render(alpha) {
 
   path.draw(view, distance, showHitbox);
   items.draw(view, distance);
+  monster.draw(view, alpha);
   player.draw(view, alpha);
   if (showHitbox) {
     const box = player.getHitbox(view);
