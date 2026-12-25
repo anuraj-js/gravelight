@@ -1,4 +1,8 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
+* { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #6d6a7c rgba(13, 16, 32, 0.45); }
+*::-webkit-scrollbar { width: 5px; }
+*::-webkit-scrollbar-track { background: rgba(13, 16, 32, 0.45); }
+*::-webkit-scrollbar-thumb { background: #6d6a7c; border-radius: 5px; }
+
 [hidden] { display: none !important; }
 
 /* Lock the page: no scrolling, zooming or text selection */
@@ -129,17 +133,6 @@ ol { list-style-position: inside; line-height: 1.5; }
 p { line-height: 1.4; }
 .note { opacity: 0.7; font-size: 0.9rem; }
 
-.help-body {
-  text-align: left;
-  font-size: 0.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 45vh;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
 .volume-row {
   display: flex;
   align-items: center;
@@ -190,6 +183,51 @@ p { line-height: 1.4; }
   border: 1px solid #d9d4c4;
 }
 
+/* Help screen styling */
+section[data-screen="help"] {
+  width: min(100%, 360px);
+  text-align: left;
+  gap: 12px;
+}
+
+section[data-screen="help"] h2 {
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.help-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 48vh;
+  overflow-y: auto;
+  padding: 4px 6px 4px 2px;
+  text-align: left;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.help-body p {
+  margin: 0;
+  padding: 10px 12px;
+  background: rgba(20, 26, 51, 0.72);
+  border: 1px solid rgba(109, 106, 124, 0.55);
+  border-left: 3px solid #f0a640;
+  border-radius: 6px;
+}
+
+.help-body strong {
+  color: #f0a640;
+  font-weight: 700;
+}
+
+/* Keep Back button compact and centered */
+section[data-screen="help"] button[data-action="menu"] {
+  align-self: center;
+  width: min(100%, 180px);
+  margin-top: 4px;
+}
+
 /* Short screens (for example 568 x 320 landscape) */
 @media (max-height: 420px) {
   #overlay { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
@@ -197,7 +235,13 @@ p { line-height: 1.4; }
   h1 { font-size: 1.9rem; }
   h2 { font-size: 1.4rem; }
   button { min-height: 40px; padding: 0 12px; font-size: 0.9rem; }
-  .help-body { max-height: 34vh; }
+  .help-body {
+    max-height: 34vh;
+    font-size: 0.85rem;
+  }
+  .help-body p {
+    padding: 7px 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
