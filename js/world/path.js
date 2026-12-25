@@ -1,12 +1,11 @@
 import { CONFIG } from '../config.js';
-import { CHUNKS, TYPES, EDGE_WAIT } from './chunks.js';
+import { CHUNKS, TYPES, EDGE_WAIT, INNER_WAIT } from './chunks.js';
 
-// x positions here are "distance along the run", where the runner is at `distance`.
 export function createPath() {
   let chunks = [];
-  let nextStart = CONFIG.FIRST_CHUNK;   // safe runway at the beginning
+  let nextStart = CONFIG.FIRST_CHUNK;
   let last = null;
-  let treeWanted = false;
+  let scareRequest = null;   // { type, fromAbove } or null
 
   function pickChunk(speed) {
     const progress = (speed - CONFIG.SPEED) / (CONFIG.MAX_SPEED - CONFIG.SPEED);
@@ -18,30 +17,57 @@ export function createPath() {
 
   function spawn(speed) {
     let x = nextStart;
-    const steps = treeWanted ? [['tree', 1.2]] : pickChunk(speed).steps;
-    treeWanted = false;
+
+    // Reserved jump scare slot: clear corridor before and after
+    if (scareRequest) {
+      const hazard = scareRequest;
+      scareRequest = null;
+      x += Math.max(CONFIG.SCARE_LEAD_TIME * speed, INNER_WAIT * speed);
+      const obstacle = {
+        type: hazard.type,
+        x,
+        ...TYPES[hazard.type],
+        scare: true,
+        fromAbove: hazard.fromAbove,
+        revealed: false,
+        warned: true
+      };
+      x += obstacle.width;
+      x += Math.max(CONFIG.SCARE_TAIL_TIME * speed, EDGE_WAIT * speed);
+      chunks.push({ end: x, obstacles: [obstacle] });
+      nextStart = x;
+      return;
+    }
+
+    const steps = pickChunk(speed).steps;
     const obstacles = steps.map(([type, wait]) => {
-      x += wait * speed;                 // time turned into distance
+      x += wait * speed;
       const obstacle = { type, x, ...TYPES[type] };
       x += obstacle.width;
       return obstacle;
     });
     const end = x + EDGE_WAIT * speed;
     chunks.push({ end, obstacles });
-    nextStart = end;                     // the next chunk attaches here
+    nextStart = end;
   }
 
   function update(distance, speed, viewWidth) {
-    // Add chunks while they are still off the right edge
     const ahead = viewWidth * (1 - CONFIG.PLAYER_X_RATIO) + CONFIG.SPAWN_MARGIN;
     while (nextStart < distance + ahead) spawn(speed);
-    // Delete chunks that are far behind
     chunks = chunks.filter((c) => c.end > distance - CONFIG.KEEP_BEHIND);
   }
 
   const obstacles = () => chunks.flatMap((c) => c.obstacles);
 
-  const requestTree = () => { treeWanted = true; };
+  // Queue a scare: tree (from above), groundSpikes (from ground), dropBranch (from above)
+  function requestScare(type) {
+    if (scareRequest) return false;
+    scareRequest = { type, fromAbove: type !== 'groundSpikes' };
+    return true;
+  }
+
+  // Legacy support for events that still call requestTree
+  const requestTree = () => requestScare('tree');
 
   function draw(view, distance, showHitbox, speed) {
     const { ctx, width, height, groundY } = view;
@@ -49,8 +75,11 @@ export function createPath() {
 
     for (const o of obstacles()) {
       const x = o.x + offset;
-      if (x > width || x + o.width < 0) continue;   // off screen
+      if (x > width || x + o.width < 0) continue;
       const top = groundY - o.bottom - o.height;
+
+      // Jump scare hazards stay hidden until revealed
+      if (o.scare && !o.revealed) continue;
 
       if (o.type === 'gap') {
         ctx.fillStyle = '#05060c';
@@ -69,15 +98,41 @@ export function createPath() {
           ctx.lineTo(x + (i + 1) * 11, groundY);
         }
         ctx.fill();
+      } else if (o.type === 'groundSpikes') {
+        // Bursting spikes from the ground
+        const rise = o.appear ?? 1;   // 0 hidden, 1 fully out
+        const h = o.height * rise;
+        ctx.fillStyle = '#b8c0cf';
+        ctx.beginPath();
+        ctx.moveTo(x, groundY);
+        for (let i = 0; i < 4; i++) {
+          ctx.lineTo(x + i * 12 + 6, groundY - h);
+          ctx.lineTo(x + (i + 1) * 12, groundY);
+        }
+        ctx.fill();
       } else if (o.type === 'tree') {
-        // Drops from above and lands 0.8 seconds before you reach it
-        const fall = Math.max(0, Math.min(1, ((o.x - distance) / speed - 0.8) / 0.8));
-        const y = top - fall * 260;
+        // Drops from above once revealed
+        let y = top;
+        if (o.scare) {
+          const rise = o.appear ?? 1;
+          y = top - (1 - rise) * 220;
+        } else {
+          const fall = Math.max(0, Math.min(1, ((o.x - distance) / speed - 0.8) / 0.8));
+          y = top - fall * 260;
+        }
         ctx.fillStyle = '#5a4332';
         ctx.fillRect(x, y, o.width, o.height);
         ctx.strokeStyle = '#b08a60';
         ctx.lineWidth = 3;
         ctx.strokeRect(x + 8, y + 6, o.width - 16, o.height - 12);
+      } else if (o.type === 'dropBranch') {
+        // Drops from above, must slide under
+        const drop = o.appear ?? 1;
+        const y = groundY - o.bottom - o.height - (1 - drop) * 140;
+        ctx.fillStyle = '#4b3a2c';
+        ctx.fillRect(x, y, o.width, o.height);
+        ctx.fillStyle = '#7a5a3a';
+        ctx.fillRect(x, y + o.height - 8, o.width, 8);
       } else {   // branch: a dead trunk hanging from above
         ctx.fillStyle = '#4b3a2c';
         ctx.fillRect(x, 0, o.width, groundY - o.bottom);
@@ -93,5 +148,5 @@ export function createPath() {
     }
   }
 
-  return { update, draw, obstacles, requestTree };
+  return { update, draw, obstacles, requestTree, requestScare };
 }

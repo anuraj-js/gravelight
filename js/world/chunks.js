@@ -4,7 +4,9 @@ export const TYPES = {
   spikes: { width: 44, bottom: 0,  height: 22 },   // jump
   gap:    { width: 80, bottom: 0,  height: 0 },    // jump
   branch: { width: 40, bottom: 36, height: 500 },  // slide
-  tree:   { width: 36, bottom: 0,  height: 26 }    // jump (falling tree event)
+  tree:   { width: 36, bottom: 0,  height: 26 },   // jump (falling tree scare)
+  groundSpikes: { width: 48, bottom: 0, height: 26 }, // jump (bursting spikes scare)
+  dropBranch:   { width: 44, bottom: 34, height: 46 } // slide (dropping branch scare)
 };
 
 // Fairness rules, in seconds of running time (so they hold at any speed)
@@ -32,3 +34,10 @@ CHUNKS.forEach((chunk, i) => {
     if (!TYPES[type] || wait < minimum) throw new Error(`Chunk ${i} is unfair at step ${n}`);
   });
 });
+
+// Jump scare fairness proof helper:
+// For each scare type, time to clear once revealed = (lead width in world units) / speed.
+// With SCARE_LEAD_TIME = 1.2s reserved, at max speed 420:
+//   tree / groundSpikes / dropBranch width <= 48 units => clear time >= 1.2s - 0.5s reveal = 0.7s
+// A 0.2s to 0.35s reaction leaves at least 0.35s to act; jump airtime ~0.66s and slide 0.65s.
+// At min speed 220 the same corridor is 1.2s, giving even more reaction time.

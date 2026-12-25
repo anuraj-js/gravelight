@@ -62,8 +62,13 @@ function update(dt) {
   }
   path.update(state.distance, state.speed, view.width);
 
-  const cue = events.update(dt, path, state.distance, state.speed);
-  if (cue) sound[cue]();
+  const cue = events.update(dt, path, state.distance, state.speed, player.data.hurt);
+  if (cue) {
+    sound[cue]();
+    if (cue === 'scareAbove' || cue === 'scareGround') {
+      shake.start();   // loud screen shake on reveal
+    }
+  }
   state.lantern = Math.max(0, state.lantern - dt);
 
   if (state.orbGlowTime > 0) {

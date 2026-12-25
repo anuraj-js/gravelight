@@ -3,7 +3,6 @@ import { playerBox } from './collision.js';
 
 const RADIUS = 7;
 
-// Soul orbs are placed along the safe route past an obstacle
 export function createItems() {
   let orbs = [];
   let nextLantern = CONFIG.LANTERN_EVERY;
@@ -12,8 +11,8 @@ export function createItems() {
     for (const o of obstacles) {
       if (o.stocked) continue;
       o.stocked = true;
-      if (o.type === 'tree') continue;
-      if (o.x > nextLantern) {   // a lantern now and then, instead of orbs
+      if (o.type === 'tree' || o.type === 'groundSpikes' || o.type === 'dropBranch') continue;
+      if (o.x > nextLantern) {
         orbs.push({ x: o.x + o.width / 2, h: o.type === 'branch' ? 14 : 80, lantern: true });
         nextLantern = o.x + CONFIG.LANTERN_EVERY * (1 + Math.random() * 0.5);
         continue;
@@ -21,7 +20,6 @@ export function createItems() {
       if (Math.random() > CONFIG.ORB_CHANCE) continue;
 
       const middle = o.x + o.width / 2;
-      // Low under a branch, in an arc over everything else
       const heights = o.type === 'branch' ? [14, 14, 14] : [60, 85, 60];
       heights.forEach((h, i) => orbs.push({ x: middle + (i - 1) * 40, h }));
     }
@@ -58,7 +56,6 @@ export function createItems() {
         ctx.fillRect(x - 8, y - 12, 16, 4);
         continue;
       }
-      // Two circles make a cheap glow (no slow shadow blur)
       for (const [r, colour] of [[RADIUS * 1.8, 'rgba(120,230,210,0.2)'], [RADIUS, '#a8f5e4']]) {
         ctx.fillStyle = colour;
         ctx.beginPath();

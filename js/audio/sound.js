@@ -142,6 +142,8 @@ export function createSound(startVolume = 80) {
     death: () => { tone('sawtooth', 300, 40, 1.2, 0.4); hiss(500, 1, 0.5); },
     creak: () => { tone('sawtooth', 180, 90, 0.7, 0.3); tone('square', 75, 130, 0.9, 0.15); },
     flicker: () => [0, 150, 320].forEach((ms) => setTimeout(() => tone('square', 900, 200, 0.07, 0.15), ms)),
+    scareAbove: () => { tone('sawtooth', 120, 60, 0.2, 0.45); hiss(2400, 0.12, 0.55); },
+    scareGround: () => { tone('square', 180, 70, 0.18, 0.45); hiss(1400, 0.15, 0.55); },
     lantern: () => [440, 554, 659].forEach((f) => tone('triangle', f, f * 1.5, 0.8, 0.15)),
     pause: () => ctx?.suspend(),
 

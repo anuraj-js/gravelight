@@ -2,21 +2,18 @@ import { CONFIG } from '../config.js';
 
 const WARN = 1;   // seconds of flickering before the lights go out
 
-// Every so often: a falling tree or a blackout, always with a warning first
+// Every so often: a blackout or a jump scare, no warning text at all
 export function createEvents() {
   let timer = CONFIG.FIRST_EVENT;
-  let blackout = null;   // seconds since a blackout started
-  let message = '', messageTime = 0;
+  let blackout = null;
+  let runTime = 0;
+  let scareCooldown = 0;
 
-  function announce(text) {
-    message = text;
-    messageTime = 1.3;
-  }
-
-  // Returns a cue for the sound system: 'flicker', 'creak' or null
-  function update(dt, path, distance, speed) {
+  function update(dt, path, distance, speed, playerHurt = 0) {
+    runTime += dt;
+    scareCooldown = Math.max(0, scareCooldown - dt);
     let cue = null;
-    messageTime = Math.max(0, messageTime - dt);
+
     if (blackout !== null) {
       blackout += dt;
       if (blackout > WARN + CONFIG.BLACKOUT_TIME) blackout = null;
@@ -26,30 +23,63 @@ export function createEvents() {
     if (timer <= 0) {
       timer = CONFIG.EVENT_GAP + Math.random() * 8;
       if (Math.random() < 0.5) {
-        path.requestTree();   // added as a normal chunk, so spacing stays fair
+        // Blackout if allowed; otherwise try a scare
+        if (blackout === null) {
+          blackout = 0;
+          cue = 'flicker';
+        }
       } else {
-        blackout = 0;
-        announce('The lights are failing…');
-        cue = 'flicker';
+        // Jump scare if allowed by all gates
+        const canScare = runTime >= CONFIG.SCARE_MIN_RUN_TIME &&
+                         blackout === null &&
+                         playerHurt <= 0 &&
+                         scareCooldown <= 0;
+        if (canScare) {
+          const types = ['tree', 'groundSpikes', 'dropBranch'];
+          const type = types[Math.floor(Math.random() * types.length)];
+          if (path.requestScare(type)) {
+            scareCooldown = CONFIG.SCARE_RETRY_GAP;
+          }
+        }
       }
     }
 
+    // Reveal and trigger cue at 0.5s TTA
     for (const o of path.obstacles()) {
-      if (o.type === 'tree' && !o.warned && o.x - distance < speed * CONFIG.TREE_WARNING) {
-        o.warned = true;
-        announce('A tree is falling! Jump!');
-        cue = 'creak';
+      if (!o.scare || o.revealed) continue;
+      const tta = (o.x - (distance + CONFIG.PLAYER_WIDTH - CONFIG.FORGIVENESS)) / speed;
+      if (tta <= CONFIG.SCARE_REVEAL_TIME && tta > 0) {
+        // Do not strike during a blackout or immediately after injury recovery starts
+        if (blackout !== null || playerHurt > 0) {
+          o.hit = true;       // harmless this time
+          o.revealed = true;
+          continue;
+        }
+        o.revealed = true;
+        o.appearStart = 0;
+        cue = o.fromAbove ? 'scareAbove' : 'scareGround';
       }
     }
+
+    // Animate appear quickly within SCARE_APPEAR_TIME
+    for (const o of path.obstacles()) {
+      if (!o.scare || !o.revealed) continue;
+      if (o.appear === undefined) o.appear = 0;
+      const tta = (o.x - (distance + CONFIG.PLAYER_WIDTH - CONFIG.FORGIVENESS)) / speed;
+      if (tta < CONFIG.SCARE_REVEAL_TIME) {
+        const elapsed = CONFIG.SCARE_REVEAL_TIME - tta;
+        o.appear = Math.min(1, elapsed / CONFIG.SCARE_APPEAR_TIME);
+      }
+    }
+
     return cue;
   }
 
-  // 0 = normal light, 1 = completely out, capped by CONFIG.DARKNESS_MAX
   function darkness() {
     if (blackout === null) return 0;
     let d = 0;
     if (blackout < WARN) {
-      d = Math.floor(blackout * 8) % 2 ? 0.35 : 0;   // flicker
+      d = Math.floor(blackout * 8) % 2 ? 0.35 : 0;
     } else {
       const left = WARN + CONFIG.BLACKOUT_TIME - blackout;
       d = Math.min(1, (blackout - WARN) * 5, left * 3);
@@ -57,5 +87,8 @@ export function createEvents() {
     return Math.min(CONFIG.DARKNESS_MAX, d);
   }
 
-  return { update, darkness, text: () => (messageTime > 0 ? message : '') };
+  // No event warning text anymore
+  const text = () => '';
+
+  return { update, darkness, text };
 }

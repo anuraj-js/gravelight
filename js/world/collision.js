@@ -18,6 +18,9 @@ export function checkObstacles(obstacles, distance, player) {
   const centre = distance + CONFIG.PLAYER_WIDTH / 2;
 
   for (const o of obstacles) {
+    // Hidden jump scare hazards are harmless until revealed
+    if (o.scare && !o.revealed) continue;
+
     if (o.type === 'gap') {
       if (player.lift <= 0 && centre > o.x && centre < o.x + o.width) return 'fall';
     } else if (!o.hit && player.hurt <= 0 &&

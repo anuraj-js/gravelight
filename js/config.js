@@ -60,5 +60,12 @@ export const CONFIG = {
   INJURY_HEAL_TIME: 10,      // seconds of clean running to heal
   INJURY_MONSTER_FLOOR: 0.6, // monster stays at least this close while injured
   INJURY_MONSTER_GAIN: 0.25, // how close the monster gets when you are first injured
-  INJURY_FLASH_TIME: 0.35    // seconds of red edge flash on injury
+  INJURY_FLASH_TIME: 0.35,    // seconds of red edge flash on injury
+
+  SCARE_MIN_RUN_TIME: 15,      // no jump scare before this many seconds of a run
+  SCARE_LEAD_TIME: 1.2,        // reserved clear corridor before the hazard (seconds at current speed)
+  SCARE_TAIL_TIME: 0.85,       // reserved clear corridor after the hazard
+  SCARE_REVEAL_TIME: 0.5,      // hazard stays hidden and harmless until TTA is this long
+  SCARE_APPEAR_TIME: 0.15,     // must finish appearing within this many seconds
+  SCARE_RETRY_GAP: 6           // seconds before trying another scare if one cannot be placed
 };
