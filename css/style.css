@@ -48,10 +48,27 @@ button:focus-visible { outline: 3px solid #a8f5e4; outline-offset: 2px; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  pointer-events: none;   /* swipes pass through the empty part */
+  gap: 12px;
+  pointer-events: none;
 }
-#hud div { display: flex; gap: 8px; margin-left: auto; }
-#hud button { pointer-events: auto; font-size: 14px; }
+.hud-stats {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  font-size: 15px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hud-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  pointer-events: auto;
+}
+#hud button { font-size: 14px; }
 
 #overlay {
   position: fixed;

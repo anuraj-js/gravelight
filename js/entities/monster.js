@@ -78,5 +78,12 @@ export function createMonster() {
     ctx.restore();
   }
 
-  return { data: monster, approach, repel, update, draw, hasCaught };
+  // Push the monster back by a fixed amount (used by orb milestones)
+  function pushBack(amount) {
+    if (monster.target < 1) {
+      monster.target = Math.max(0, monster.target - amount);
+    }
+  }
+
+  return { data: monster, approach, repel, update, draw, hasCaught, pushBack };
 }

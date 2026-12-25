@@ -84,3 +84,12 @@ export function resetProgress() {
   write(PROFILE, cleanProfile({ ...DEFAULT_PROFILE, volume: current.volume }));
   write(SCORES, []);
 }
+
+// Add coins to the saved total and return the new total
+export function bankCoins(amount) {
+  if (!amount) return loadProfile().coins;
+  const profile = loadProfile();
+  profile.coins += Math.max(0, Math.floor(amount));
+  saveProfile(profile);
+  return profile.coins;
+}

@@ -8,7 +8,7 @@ import { createEvents } from './world/events.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
-import { loadScores, loadVolume, saveVolume, loadProfile, resetProgress, addScore } from './core/storage.js';
+import { loadScores, loadVolume, saveVolume, loadProfile, resetProgress, addScore, bankCoins } from './core/storage.js';
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
 import { drawBackground } from './render/background.js';
@@ -18,20 +18,22 @@ const shake = createShake();
 const sound = createSound(loadVolume());
 const screens = createScreens(handleAction);
 
-let mode = 'menu';   // 'menu', 'playing', 'paused' or 'over'
+let mode = 'menu';
 
-// Everything that belongs to one run is rebuilt by reset()
 let state, player, monster, path, items, events;
 let view = null;
-let showHitbox = false;   // press H to toggle
+let showHitbox = false;
 
-// Menu background animation: a separate cheap loop, never two at once
 let menuDistance = 0;
 let menuLoopId = null;
 let menuLast = 0;
 
 function reset() {
-  state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, pose: 'run', lantern: 0 };
+  state = {
+    distance: 0, previous: 0, speed: CONFIG.SPEED,
+    orbs: 0, orbGlow: 0, orbGlowTime: 0,
+    pose: 'run', lantern: 0, banked: false
+  };
   player = createPlayer();
   monster = createMonster();
   path = createPath();
@@ -45,13 +47,12 @@ view = setupCanvas(document.getElementById('game'), (v) => { view = v; render(1)
 function update(dt) {
   state.speed = Math.min(CONFIG.MAX_SPEED, state.speed + CONFIG.ACCELERATION * dt);
   state.previous = state.distance;
-  state.distance += state.speed * dt;   // speed x time
+  state.distance += state.speed * dt;
   shake.update(dt);
   player.update(dt, state.speed);
   monster.update(dt);
   sound.update(dt, state.speed, monster.data.closeness, player.data.state === 'run');
 
-  // Play a sound when the runner starts a jump or a slide
   if (player.data.state !== state.pose) {
     state.pose = player.data.state;
     if (state.pose === 'jump') sound.jump();
@@ -63,22 +64,36 @@ function update(dt) {
   if (cue) sound[cue]();
   state.lantern = Math.max(0, state.lantern - dt);
 
+  // Orb glow fades after 3 seconds
+  if (state.orbGlowTime > 0) {
+    state.orbGlowTime = Math.max(0, state.orbGlowTime - dt);
+    if (state.orbGlowTime === 0) state.orbGlow = 0;
+  }
+
   const result = checkObstacles(path.obstacles(), state.distance, player.data);
   if (result === 'hit') stumble();
   if (result === 'fall') {
-    player.data.lift = player.data.previousLift = -30;   // sink into the gap
+    player.data.lift = player.data.previousLift = -30;
     return endRun('You fell');
   }
   if (monster.hasCaught()) return endRun('The Hollow caught you');
 
   const { collected, lantern } = items.update(state.distance, path.obstacles(), player.data);
-  if (collected) sound.orb();
+  if (collected) {
+    sound.orb();
+    state.orbs += collected;
+    state.orbGlow = Math.min(CONFIG.ORB_GLOW_MAX, state.orbGlow + collected * CONFIG.ORB_GLOW_STEP);
+    state.orbGlowTime = CONFIG.ORB_GLOW_TIME;
+    // Every 10 orbs pushes the monster back
+    const before = Math.floor((state.orbs - collected) / CONFIG.ORBS_PER_PUSH);
+    const after = Math.floor(state.orbs / CONFIG.ORBS_PER_PUSH);
+    if (after > before) monster.pushBack(CONFIG.ORB_PUSH * (after - before));
+  }
   if (lantern) {
     state.lantern = CONFIG.LANTERN_TIME;
     monster.repel();
     sound.lantern();
   }
-  state.orbs += collected;
 }
 
 function stumble() {
@@ -91,18 +106,25 @@ function stumble() {
 
 const score = () => Math.floor(state.distance / 10) + state.orbs * CONFIG.ORB_POINTS;
 
+// Bank the run's orbs once; safe to call from endRun, menu or pagehide
+function bankRun() {
+  if (state.banked || state.orbs <= 0) return;
+  state.banked = true;
+  bankCoins(state.orbs);
+}
+
 function endRun(title) {
+  bankRun();
   mode = 'over';
   loop.stop();
   stopMenuLoop();
   sound.death();
-  screens.showGameOver(title, score(), addScore(score()));
+  screens.showGameOver(title, score(), addScore(score()), state.orbs);
 }
 
 function render(alpha) {
   if (!view) return;
   const { ctx, width, height, groundY } = view;
-  // Blend between the last two updates for smooth motion
   const distance = state.previous + (state.distance - state.previous) * alpha;
 
   ctx.save();
@@ -115,18 +137,18 @@ function render(alpha) {
     items.draw(view, distance);
     monster.draw(view, alpha);
     player.draw(view, alpha);
-  }
 
-  if (mode !== 'menu') {
-    // Light around the runner: wider with a lantern, tighter in a blackout
+    // Darkness: width grows slightly with orb glow, alpha capped at DARKNESS_MAX
     const dark = events.darkness();
     const lit = state.lantern > 0;
-    const normal = lit ? 540 : 430;
-    const small = Math.max(260, state.speed * 1.1);   // still enough time to react
+    const glow = state.orbGlowTime > 0 ? state.orbGlow : 0;
+    const normal = (lit ? 540 : 430) + glow;
+    const small = Math.max(260, state.speed * 1.1);
     const base = lit ? 0.3 : 0.55;
+    const alphaVal = base + ((lit ? 0.7 : 0.96) - base) * dark;
     drawDarkness(view, width * CONFIG.PLAYER_X_RATIO + 14, groundY - 30,
       normal + (small - normal) * dark,
-      base + ((lit ? 0.7 : 0.96) - base) * dark);
+      Math.min(CONFIG.DARKNESS_MAX, alphaVal));
   }
 
   if (events.text() && mode !== 'menu') {
@@ -144,11 +166,10 @@ function render(alpha) {
   ctx.restore();
 
   screens.setScore(mode === 'menu' ? '' : `Score ${score()}`);
+  screens.setRunCoins(mode === 'playing' || mode === 'paused' ? state.orbs : 0);
 }
 
 const loop = createLoop(update, (alpha) => render(mode === 'playing' ? alpha : 1));
-
-// --- Menu background loop (separate from the game loop) --------------------
 
 function menuFrame(now) {
   menuLoopId = null;
@@ -170,8 +191,6 @@ function stopMenuLoop() {
   if (menuLoopId !== null) cancelAnimationFrame(menuLoopId);
   menuLoopId = null;
 }
-
-// --- Mode changes ----------------------------------------------------------
 
 function startRun() {
   stopMenuLoop();
@@ -201,6 +220,7 @@ function resume() {
 }
 
 function toMenu() {
+  bankRun();
   mode = 'menu';
   document.body.classList.remove('playing');
   reset();
@@ -208,7 +228,6 @@ function toMenu() {
   startMenuLoop();
 }
 
-// Every button on the page ends up here
 function handleAction(action, value) {
   if (action === 'play') startRun();
   if (action === 'pause') pause();
@@ -229,15 +248,13 @@ function handleAction(action, value) {
     resetProgress();
     screens.show('settings');
   }
-  if (mode === 'paused') sound.pause();   // tapping a button must not restart the wind
+  if (mode === 'paused') sound.pause();
 }
 
-// Start the audio on the first tap or key press
 for (const type of ['pointerdown', 'pointerup', 'keydown']) {
   window.addEventListener(type, sound.unlock);
 }
 
-// Registered before the menu keys, so starting a run doesn't also jump
 const isPlaying = () => mode === 'playing';
 setupInput({
   jump: () => { if (isPlaying()) player.jump(); },
@@ -245,9 +262,7 @@ setupInput({
 });
 
 window.addEventListener('keydown', (e) => {
-  // An open dialog takes priority over all other keys
   if (screens.isDialogOpen()) return;
-
   const inMenu = screens.isOpen();
   if ((e.code === 'Space' || e.code === 'Enter') && inMenu) {
     e.preventDefault();
@@ -271,13 +286,15 @@ document.addEventListener('visibilitychange', () => {
     if (mode === 'menu') startMenuLoop();
     return;
   }
+  bankRun();
   pause();
   sound.pause();
   stopMenuLoop();
 });
 
-// Stop older iPhones from scrolling the page, but only on the canvas
+window.addEventListener('pagehide', bankRun);
+
 document.getElementById('game').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
-render(1);   // draw the scene behind the menu
+render(1);
 startMenuLoop();

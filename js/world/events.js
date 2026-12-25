@@ -44,12 +44,17 @@ export function createEvents() {
     return cue;
   }
 
-  // 0 = normal light, 1 = completely out
+  // 0 = normal light, 1 = completely out, capped by CONFIG.DARKNESS_MAX
   function darkness() {
     if (blackout === null) return 0;
-    if (blackout < WARN) return Math.floor(blackout * 8) % 2 ? 0.35 : 0;   // flicker
-    const left = WARN + CONFIG.BLACKOUT_TIME - blackout;
-    return Math.min(1, (blackout - WARN) * 5, left * 3);
+    let d = 0;
+    if (blackout < WARN) {
+      d = Math.floor(blackout * 8) % 2 ? 0.35 : 0;   // flicker
+    } else {
+      const left = WARN + CONFIG.BLACKOUT_TIME - blackout;
+      d = Math.min(1, (blackout - WARN) * 5, left * 3);
+    }
+    return Math.min(CONFIG.DARKNESS_MAX, d);
   }
 
   return { update, darkness, text: () => (messageTime > 0 ? message : '') };

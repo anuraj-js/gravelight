@@ -4,6 +4,7 @@ export function createScreens(onAction) {
   const sections = overlay.querySelectorAll('section');
   const pauseButton = document.getElementById('pauseButton');
   const scoreText = document.getElementById('score');
+  const coinsText = document.getElementById('hudCoins');
   let shownAt = 0;
   let activeScreen = 'menu';
 
@@ -24,11 +25,9 @@ export function createScreens(onAction) {
   let returnFocusTo = null;
 
   if (dialog) {
-    // Backdrop click cancels
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) closeDialog(false);
     });
-    // Escape cancels
     dialog.addEventListener('cancel', (e) => {
       e.preventDefault();
       closeDialog(false);
@@ -41,7 +40,6 @@ export function createScreens(onAction) {
     if (!dialog) return;
     returnFocusTo = document.activeElement;
     dialog.showModal();
-    // Cancel is focused and highlighted by default
     cancelButton.focus();
   }
 
@@ -92,14 +90,16 @@ export function createScreens(onAction) {
     isDialogOpen: () => !!(dialog && dialog.open),
     openResetDialog: openDialog,
 
-    // Enter or Space presses the focused button, or else the main one
     pressPrimary() {
-      if (performance.now() - shownAt < 350) return;   // avoid accidental restarts
+      if (performance.now() - shownAt < 350) return;
       const focused = overlay.querySelector('section:not([hidden]) button:focus');
       (focused || overlay.querySelector('section:not([hidden]) .primary')).click();
     },
 
     setScore(text) { scoreText.textContent = text; },
+    setRunCoins(n) {
+      if (coinsText) coinsText.textContent = n > 0 ? `Orbs ${n}` : '';
+    },
 
     showScores(scores) {
       const list = document.getElementById('scoreList');
@@ -111,11 +111,12 @@ export function createScreens(onAction) {
       show('scores');
     },
 
-    showGameOver(title, score, record) {
+    showGameOver(title, score, record, runCoins) {
       document.getElementById('overTitle').textContent = title;
+      const coinLine = runCoins > 0 ? ` Orbs banked: ${runCoins}.` : '';
       document.getElementById('overScore').textContent = record.isRecord
-        ? `Score ${score}. New high score!`
-        : `Score ${score}. Best ${record.best}.`;
+        ? `Score ${score}.${coinLine} New high score!`
+        : `Score ${score}.${coinLine} Best ${record.best}.`;
       show('over');
     }
   };
