@@ -7,12 +7,14 @@ import { createMonster } from './entities/monster.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
+import { createSound } from './audio/sound.js';
 import { createShake } from './render/effects.js';
 
 const hud = document.getElementById('hud');
 const overlay = document.getElementById('pause');
 const message = overlay.querySelector('p');
 const shake = createShake();
+const sound = createSound();
 
 // Everything that belongs to one run is rebuilt by reset()
 let state, player, monster, path, items;
@@ -20,7 +22,7 @@ let view = null;
 let showHitbox = false;   // press H to toggle
 
 function reset() {
-  state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, over: false, overAt: 0 };
+  state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, pose: 'run', over: false, overAt: 0 };
   player = createPlayer();
   monster = createMonster();
   path = createPath();
@@ -37,6 +39,14 @@ function update(dt) {
   shake.update(dt);
   player.update(dt, state.speed);
   monster.update(dt);
+  sound.update(dt, state.speed, monster.data.closeness, player.data.state === 'run');
+
+  // Play a sound when the runner starts a jump or a slide
+  if (player.data.state !== state.pose) {
+    state.pose = player.data.state;
+    if (state.pose === 'jump') sound.jump();
+    if (state.pose === 'slide') sound.slide();
+  }
   path.update(state.distance, state.speed, view.width);
 
   const result = checkObstacles(path.obstacles(), state.distance, player.data);
@@ -47,11 +57,14 @@ function update(dt) {
   }
   if (monster.hasCaught()) return endRun('The Hollow caught you');
 
-  state.orbs += items.update(state.distance, path.obstacles(), player.data);
+  const collected = items.update(state.distance, path.obstacles(), player.data);
+  if (collected) sound.orb();
+  state.orbs += collected;
 }
 
 function stumble() {
   player.stumble();
+  sound.stumble();
   shake.start();
   state.speed = Math.max(CONFIG.SPEED, state.speed * CONFIG.STUMBLE_SLOWDOWN);
   monster.approach();
@@ -63,6 +76,7 @@ function endRun(title) {
   state.over = true;
   state.overAt = performance.now();
   loop.stop();
+  sound.death();
   showOverlay(`${title}<br><small>Score ${score()}. Tap or press a key to run again</small>`);
 }
 
@@ -115,6 +129,7 @@ function showOverlay(html) {
 }
 
 function pause() {
+  sound.pause();
   if (state.over) return;
   loop.stop();
   showOverlay('Paused<br><small>Tap or press any key</small>');
@@ -142,6 +157,14 @@ overlay.addEventListener('pointerdown', resume);
 window.addEventListener('keydown', resume);
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyH') showHitbox = !showHitbox;
+});
+
+// Start the audio on the first tap or key press
+for (const type of ['pointerdown', 'pointerup', 'keydown']) {
+  window.addEventListener(type, sound.unlock);
+}
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && !e.repeat) sound.toggleMute();
 });
 
 // Stop older iPhones from scrolling the page
