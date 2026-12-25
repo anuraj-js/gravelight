@@ -70,6 +70,36 @@ button:focus-visible { outline: 3px solid #a8f5e4; outline-offset: 2px; }
 }
 #hud button { font-size: 14px; }
 
+#powerupHud {
+  position: fixed;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top, 0px) + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.powerup {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: rgba(13, 16, 32, 0.65);
+  border: 1px solid #6d6a7c;
+}
+.powerup svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.powerup[data-power="shield"] { border-color: #78beff; color: #78beff; }
+.powerup[data-power="magnet"] { border-color: #ff78be; color: #ff78be; }
+.powerup[data-power="immortal"] { border-color: #ffdc78; color: #ffdc78; }
+
 #overlay {
   position: fixed;
   inset: 0;

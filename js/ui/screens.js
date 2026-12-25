@@ -101,6 +101,19 @@ export function createScreens(onAction) {
       if (coinsText) coinsText.textContent = n > 0 ? `Orbs ${n}` : '';
     },
 
+    setPowerups(shield, magnet, immortal) {
+      const set = (power, time) => {
+        const el = document.querySelector(`.powerup[data-power="${power}"]`);
+        if (!el) return;
+        el.hidden = time <= 0;
+        const span = el.querySelector('span');
+        if (span) span.textContent = Math.ceil(time);
+      };
+      set('shield', shield);
+      set('magnet', magnet);
+      set('immortal', immortal);
+    },
+
     showScores(scores) {
       const list = document.getElementById('scoreList');
       list.replaceChildren(...(scores.length ? scores : ['No runs yet']).map((s) => {

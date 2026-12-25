@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 
-const LEG = 12;   // length of the thigh and of the shin
+const LEG = 12;
 
 export const DEFAULT_PALETTE = {
   body: '#d9d4c4',
@@ -12,18 +12,21 @@ export const DEFAULT_PALETTE = {
 export function createPlayer(palette = DEFAULT_PALETTE) {
   const colors = { ...DEFAULT_PALETTE, ...palette };
   const player = {
-    state: 'run',   // 'run', 'jump' or 'slide'
-    lift: 0,        // height above the ground (not a screen position)
+    state: 'run',
+    lift: 0,
     previousLift: 0,
-    velocity: 0,    // upward speed
+    velocity: 0,
     slideTimer: 0,
     jumpBuffer: 0,
     slideQueued: false,
-    hurt: 0,        // seconds of stumble protection left
-    phase: 0,       // where we are in the running cycle
+    hurt: 0,
+    phase: 0,
     previousPhase: 0,
     injured: false,
-    cleanTime: 0    // seconds of clean running while injured
+    cleanTime: 0,
+    shield: 0,
+    magnet: 0,
+    immortal: 0
   };
 
   function jump() {
@@ -59,6 +62,12 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
     player.cleanTime = 0;
   }
 
+  function addPowerup(type, duration) {
+    if (type === 'shield') player.shield = Math.max(player.shield, duration);
+    if (type === 'magnet') player.magnet = Math.max(player.magnet, duration);
+    if (type === 'immortal') player.immortal = Math.max(player.immortal, duration);
+  }
+
   function update(dt, speed) {
     player.hurt = Math.max(0, player.hurt - dt);
     player.previousPhase = player.phase;
@@ -87,15 +96,19 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
       player.slideTimer -= dt;
       if (player.slideTimer <= 0) player.state = 'run';
     }
+
+    // Power-up timers (freeze when paused because update is not called)
+    player.shield = Math.max(0, player.shield - dt);
+    player.magnet = Math.max(0, player.magnet - dt);
+    player.immortal = Math.max(0, player.immortal - dt);
   }
 
-  // Advance the injury clean-run timer; main.js decides when a hit happened
   function updateInjury(dt, clean) {
     if (!player.injured) return false;
     if (clean) player.cleanTime += dt;
     if (player.cleanTime >= CONFIG.INJURY_HEAL_TIME) {
       heal();
-      return true;   // healed
+      return true;
     }
     return false;
   }
@@ -112,7 +125,6 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
   }
 
   function drawLeg(ctx, phase, colour, limp = false) {
-    // Limping: one leg drags and the stride is uneven
     const drag = limp ? (Math.sin(phase) > 0 ? 0.35 : 0.05) : 0;
     const thigh = Math.sin(phase) * (0.7 - drag * 0.5);
     const shin = thigh - Math.max(0, Math.cos(phase)) * (1.2 + drag);
@@ -140,7 +152,6 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
     ctx.stroke();
   }
 
-  // Thin wound marks drawn over the outfit; no heavy gore
   function drawWounds(ctx) {
     ctx.strokeStyle = colors.wound;
     ctx.lineWidth = 1.5;
@@ -151,7 +162,6 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
     ctx.stroke();
   }
 
-  // A torn edge on the outfit when injured
   function drawTear(ctx) {
     ctx.fillStyle = '#141008';
     ctx.beginPath();
@@ -170,29 +180,18 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
       points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
     };
-
-    // Slight hunch while injured: shift body and head down/forward a bit
-    const hunch = player.injured ? 2 : 0;
-
-    // Far leg, knee up
-    line(colors.far, 6, [[0, -9], [12, -16 + hunch], [20, -4]]);
-    // Body
-    line(colors.body, 11, [[0, -9], [-10 + hunch, -18 + hunch]]);
-    // Scarf trailing back
-    line(colors.scarf, 4, [[-9 + hunch, -18 + hunch], [-26, -22]]);
-    // Near leg stretched forward
+    line(colors.far, 6, [[0, -9], [12, -16], [20, -4]]);
+    line(colors.body, 11, [[0, -9], [-10, -18]]);
+    line(colors.scarf, 4, [[-9, -18], [-26, -22]]);
     line(colors.body, 6, [[0, -8], [13, -7], [25, -3]]);
-    // Arm on the ground
-    line(colors.body, 5, [[-7 + hunch, -15 + hunch], [-14, -4]]);
+    line(colors.body, 5, [[-7, -15], [-14, -4]]);
 
-    // Head
     ctx.fillStyle = colors.body;
     ctx.beginPath();
-    ctx.arc(-13 + hunch, -22 + hunch, 6, 0, Math.PI * 2);
+    ctx.arc(-13, -22, 6, 0, Math.PI * 2);
     ctx.fill();
 
     if (player.injured) {
-      // Torn outfit edge on the torso
       ctx.fillStyle = '#141008';
       ctx.beginPath();
       ctx.moveTo(-6, -16);
@@ -201,7 +200,6 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
       ctx.closePath();
       ctx.fill();
 
-      // Thin wound marks on the torso and forward leg
       ctx.strokeStyle = colors.wound;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -229,19 +227,34 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
     ctx.lineWidth = 6;
     if (Math.floor(player.hurt * 10) % 2) ctx.globalAlpha = 0.35;
 
+    // Immortal outline
+    if (player.immortal > 0) {
+      ctx.strokeStyle = `rgba(255,220,120,${0.4 + Math.sin(performance.now() / 200) * 0.2})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, -28, 22, 34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // Shield outline
+    if (player.shield > 0) {
+      ctx.strokeStyle = `rgba(120,190,255,${0.45 + Math.sin(performance.now() / 200) * 0.15})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, -28, 26, 38, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     if (player.state === 'slide') {
       drawSlide(ctx);
       ctx.restore();
       return;
     }
 
-    // Far-side limbs first, in a darker colour
     drawLeg(ctx, phase + Math.PI, colors.far, limp);
     drawArm(ctx, phase, colors.far);
 
     ctx.translate(0, -bob);
 
-    // Hunched posture while injured
     const hunch = player.injured ? 4 : 0;
     ctx.strokeStyle = colors.body;
     ctx.lineWidth = 11;
@@ -278,6 +291,7 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
     data: player,
     jump, slide, stumble,
     setInjured, heal, updateInjury,
+    addPowerup,
     update, draw, getHitbox
   };
 }

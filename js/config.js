@@ -67,5 +67,15 @@ export const CONFIG = {
   SCARE_TAIL_TIME: 0.85,       // reserved clear corridor after the hazard
   SCARE_REVEAL_TIME: 0.5,      // hazard stays hidden and harmless until TTA is this long
   SCARE_APPEAR_TIME: 0.15,     // must finish appearing within this many seconds
-  SCARE_RETRY_GAP: 6           // seconds before trying another scare if one cannot be placed
+  SCARE_RETRY_GAP: 6,           // seconds before trying another scare if one cannot be placed
+
+  POWERUP_EVERY_MIN: 18,       // seconds minimum between pickups
+  POWERUP_EVERY_MAX: 25,       // seconds maximum between pickups
+  POWERUP_DURATION: {          // base seconds
+    shield: 10,
+    magnet: 8,
+    immortal: 5
+  },
+  MAGNET_RADIUS: 180,          // world units pull radius
+  POWERUP_SIZE: 24             // pickup drawing radius (world units)
 };

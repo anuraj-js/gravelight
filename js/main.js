@@ -66,7 +66,7 @@ function update(dt) {
   if (cue) {
     sound[cue]();
     if (cue === 'scareAbove' || cue === 'scareGround') {
-      shake.start();   // loud screen shake on reveal
+      shake.start();
     }
   }
   state.lantern = Math.max(0, state.lantern - dt);
@@ -76,7 +76,6 @@ function update(dt) {
     if (state.orbGlowTime === 0) state.orbGlow = 0;
   }
 
-  // Injury timer: clean running heals after 10s
   const clean = player.data.state === 'run';
   const healed = player.updateInjury(dt, clean);
   if (player.data.injured) {
@@ -87,15 +86,28 @@ function update(dt) {
     monster.setFloor(0);
   }
 
-  const result = checkObstacles(path.obstacles(), state.distance, player.data);
+  // Immortal plank coverage: if immortal, cover gaps passed
+  if (player.data.immortal > 0) {
+    for (const o of path.obstacles()) {
+      if (o.type === 'gap' && !o.planked && o.x < state.distance + CONFIG.PLAYER_WIDTH) {
+        o.planked = true;
+      }
+    }
+  }
+
+  const result = checkObstacles(path.obstacles(), state.distance, player.data, player.data.immortal > 0);
   if (result === 'hit') handleHit();
   if (result === 'fall') {
-    player.data.lift = player.data.previousLift = -30;
-    return endRun('You fell');
+    if (player.data.immortal > 0) {
+      // covered by planks; already marked
+    } else {
+      player.data.lift = player.data.previousLift = -30;
+      return endRun('You fell');
+    }
   }
   if (monster.hasCaught()) return endRun('The Hollow caught you');
 
-  const { collected, lantern } = items.update(state.distance, path.obstacles(), player.data);
+  const { collected, lantern, picked } = items.update(dt, state.distance, path.obstacles(), player.data);
   if (collected) {
     sound.orb();
     state.orbs += collected;
@@ -110,23 +122,40 @@ function update(dt) {
     monster.repel();
     sound.lantern();
   }
+  for (const type of picked) {
+    player.addPowerup(type, CONFIG.POWERUP_DURATION[type]);
+    sound.powerup();
+  }
+
+  screens.setPowerups(player.data.shield, player.data.magnet, player.data.immortal);
 }
 
-// Hit order: immortality (Stage 7) -> shield (Stage 7) -> injured -> run over
 function handleHit() {
-  if (player.data.hurt > 0) return;   // 0.8s protection: one obstacle counts once
+  if (player.data.hurt > 0) return;
+
+  // Order: immortality -> shield -> injured -> run over
+  if (player.data.immortal > 0) {
+    // No damage, no fall. Obstacles passed through are marked hit by collision.
+    return;
+  }
+  if (player.data.shield > 0) {
+    player.data.shield = 0;
+    player.data.hurt = CONFIG.HURT_TIME;
+    sound.stumble();
+    shake.start();
+    return;
+  }
+
   player.stumble();
   shake.start();
   state.speed = Math.max(CONFIG.SPEED, state.speed * CONFIG.STUMBLE_SLOWDOWN);
   if (!player.data.injured) {
-    // First damaging hit: become injured
     player.setInjured(true);
     monster.setFloor(CONFIG.INJURY_MONSTER_FLOOR);
     monster.approach();
     injuryFlash.start();
     sound.pain();
   } else {
-    // Another hit while injured ends the run
     sound.stumble();
     endRun('The Hollow caught you');
   }
@@ -146,6 +175,7 @@ function endRun(title) {
   loop.stop();
   stopMenuLoop();
   sound.death();
+  screens.setPowerups(0, 0, 0);
   screens.showGameOver(title, score(), addScore(score()), state.orbs);
 }
 
@@ -161,7 +191,7 @@ function render(alpha) {
 
   if (mode !== 'menu') {
     path.draw(view, distance, showHitbox, state.speed);
-    items.draw(view, distance);
+    items.draw(view, distance, player.data);
     monster.draw(view, alpha);
     player.draw(view, alpha);
 
@@ -177,12 +207,6 @@ function render(alpha) {
       Math.min(CONFIG.DARKNESS_MAX, alphaVal));
   }
 
-  if (events.text() && mode !== 'menu') {
-    ctx.fillStyle = '#ffd27a';
-    ctx.font = 'bold 28px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(events.text(), width / 2, groundY - 190);
-  }
   if (showHitbox && mode !== 'menu') {
     const box = player.getHitbox(view);
     ctx.strokeStyle = '#66ff99';
@@ -251,6 +275,7 @@ function toMenu() {
   bankRun();
   mode = 'menu';
   document.body.classList.remove('playing');
+  screens.setPowerups(0, 0, 0);
   reset();
   screens.show('menu');
   startMenuLoop();
