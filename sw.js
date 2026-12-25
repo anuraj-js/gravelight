@@ -1,5 +1,5 @@
 const PREFIX = 'gravelight-';
-const CACHE = `${PREFIX}v4`;
+const CACHE = `${PREFIX}v5`;
 
 const ASSETS = [
   './',

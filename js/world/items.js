@@ -59,13 +59,17 @@ export function createItems() {
     const picked = [];
 
     if (player.magnet > 0) {
+      const px = distance + CONFIG.PLAYER_WIDTH / 2;
+      const py = player.lift + CONFIG.PLAYER_HEIGHT / 2;
       for (const orb of orbs) {
         if (orb.lantern) continue;
-        const dx = orb.x - (distance + CONFIG.PLAYER_WIDTH / 2);
-        const dy = orb.h - (player.lift + CONFIG.PLAYER_HEIGHT / 2);
-        if (dx * dx + dy * dy < CONFIG.MAGNET_RADIUS * CONFIG.MAGNET_RADIUS) {
-          orb.x -= dx * 0.15;
-          orb.h -= dy * 0.15;
+        const dx = px - orb.x;
+        const dy = py - orb.h;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < CONFIG.MAGNET_RADIUS * CONFIG.MAGNET_RADIUS) {
+          // Strong pull toward the player so fast runs still collect the orb
+          orb.x += dx * 0.35;
+          orb.h += dy * 0.35;
         }
       }
     }
@@ -73,9 +77,14 @@ export function createItems() {
     orbs = orbs.filter((orb) => {
       const touching = orb.x + RADIUS > box.left && orb.x - RADIUS < box.right &&
                        orb.h + RADIUS > box.bottom && orb.h - RADIUS < box.top;
-      if (touching && orb.lantern) lantern = true;
-      else if (touching) collected++;
-      return !touching && orb.x > distance - CONFIG.KEEP_BEHIND;
+      const pulledIn = player.magnet > 0 && !orb.lantern &&
+        (orb.x - (distance + CONFIG.PLAYER_WIDTH / 2)) ** 2 +
+        (orb.h - (player.lift + CONFIG.PLAYER_HEIGHT / 2)) ** 2 <
+        (CONFIG.MAGNET_RADIUS * 0.55) ** 2;
+
+      if ((touching || pulledIn) && orb.lantern) lantern = true;
+      else if (touching || pulledIn) collected++;
+      return !(touching || pulledIn) && orb.x > distance - CONFIG.KEEP_BEHIND;
     });
 
     powerups = powerups.filter((p) => {

@@ -135,7 +135,7 @@ export function createSound(startVolume = 80) {
     unlock,
     update,
     jump: () => tone('triangle', 220, 520, 0.18, 0.2),
-    slide: () => hiss(1800, 0.4, 0.25),
+    slide: () => { hiss(2400, 0.15, 0.2); tone('sawtooth', 500, 90, 0.3, 0.12); },
     orb: () => { tone('sine', 880, 1320, 0.25, 0.2); tone('sine', 1320, 1760, 0.35, 0.1); },
     stumble: () => { tone('square', 160, 45, 0.3, 0.3); hiss(700, 0.3, 0.5); },
     pain: () => { tone('sawtooth', 220, 80, 0.35, 0.35); hiss(900, 0.25, 0.4); },
