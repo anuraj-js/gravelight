@@ -86,10 +86,10 @@ function update(dt) {
     monster.setFloor(0);
   }
 
-  // Immortal plank coverage: if immortal, cover gaps passed
+  // Immortal plank coverage: cover gaps up to 160 units ahead; once planked, stays planked
   if (player.data.immortal > 0) {
     for (const o of path.obstacles()) {
-      if (o.type === 'gap' && !o.planked && o.x < state.distance + CONFIG.PLAYER_WIDTH) {
+      if (o.type === 'gap' && !o.planked && o.x < state.distance + 160) {
         o.planked = true;
       }
     }
@@ -133,11 +133,7 @@ function update(dt) {
 function handleHit() {
   if (player.data.hurt > 0) return;
 
-  // Order: immortality -> shield -> injured -> run over
-  if (player.data.immortal > 0) {
-    // No damage, no fall. Obstacles passed through are marked hit by collision.
-    return;
-  }
+  if (player.data.immortal > 0) return;
   if (player.data.shield > 0) {
     player.data.shield = 0;
     player.data.hurt = CONFIG.HURT_TIME;

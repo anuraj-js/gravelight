@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { CHUNKS, TYPES, EDGE_WAIT, INNER_WAIT } from './chunks.js';
 
+// x positions here are "distance along the run", where the runner is at `distance`.
 export function createPath() {
   let chunks = [];
   let nextStart = CONFIG.FIRST_CHUNK;
@@ -59,14 +60,12 @@ export function createPath() {
 
   const obstacles = () => chunks.flatMap((c) => c.obstacles);
 
-  // Queue a scare: tree (from above), groundSpikes (from ground), dropBranch (from above)
   function requestScare(type) {
     if (scareRequest) return false;
     scareRequest = { type, fromAbove: type !== 'groundSpikes' };
     return true;
   }
 
-  // Legacy support for events that still call requestTree
   const requestTree = () => requestScare('tree');
 
   function draw(view, distance, showHitbox, speed) {
@@ -82,8 +81,33 @@ export function createPath() {
       if (o.scare && !o.revealed) continue;
 
       if (o.type === 'gap') {
+        // Dark pit
         ctx.fillStyle = '#05060c';
         ctx.fillRect(x, groundY, o.width, height - groundY);
+
+        if (o.planked) {
+          // Wooden planks closing the pit
+          const plankH = 7;
+          ctx.fillStyle = '#7a5a3a';
+          ctx.fillRect(x - 3, groundY - plankH, o.width + 6, plankH);
+          ctx.strokeStyle = '#b08a60';
+          ctx.lineWidth = 2;
+          const count = Math.max(2, Math.round(o.width / 18));
+          for (let i = 0; i <= count; i++) {
+            const px = x - 3 + (o.width + 6) * (i / count);
+            ctx.beginPath();
+            ctx.moveTo(px, groundY - plankH);
+            ctx.lineTo(px, groundY);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#2a1e12';
+          for (let i = 0; i < count; i++) {
+            const px = x + 6 + (o.width - 12) * (i / count);
+            ctx.beginPath();
+            ctx.arc(px, groundY - plankH / 2, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       } else if (o.type === 'root') {
         ctx.fillStyle = '#7a5a3a';
         ctx.beginPath();
@@ -99,8 +123,7 @@ export function createPath() {
         }
         ctx.fill();
       } else if (o.type === 'groundSpikes') {
-        // Bursting spikes from the ground
-        const rise = o.appear ?? 1;   // 0 hidden, 1 fully out
+        const rise = o.appear ?? 1;
         const h = o.height * rise;
         ctx.fillStyle = '#b8c0cf';
         ctx.beginPath();
@@ -111,7 +134,6 @@ export function createPath() {
         }
         ctx.fill();
       } else if (o.type === 'tree') {
-        // Drops from above once revealed
         let y = top;
         if (o.scare) {
           const rise = o.appear ?? 1;
@@ -126,14 +148,13 @@ export function createPath() {
         ctx.lineWidth = 3;
         ctx.strokeRect(x + 8, y + 6, o.width - 16, o.height - 12);
       } else if (o.type === 'dropBranch') {
-        // Drops from above, must slide under
         const drop = o.appear ?? 1;
         const y = groundY - o.bottom - o.height - (1 - drop) * 140;
         ctx.fillStyle = '#4b3a2c';
         ctx.fillRect(x, y, o.width, o.height);
         ctx.fillStyle = '#7a5a3a';
         ctx.fillRect(x, y + o.height - 8, o.width, 8);
-      } else {   // branch: a dead trunk hanging from above
+      } else {
         ctx.fillStyle = '#4b3a2c';
         ctx.fillRect(x, 0, o.width, groundY - o.bottom);
         ctx.fillStyle = '#7a5a3a';
