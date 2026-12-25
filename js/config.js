@@ -36,7 +36,7 @@ export const CONFIG = {
 
   FIRST_EVENT: 12,           // seconds before the first haunted event
   EVENT_GAP: 14,             // minimum seconds between events
-  TREE_WARNING: 1.8,         // seconds of warning
+  TREE_WARNING: 1.8,         // retained for legacy tree timing
   BLACKOUT_TIME: 1.6,
   LANTERN_EVERY: 4000,       // distance between lanterns
   LANTERN_TIME: 6,           // seconds of extra light
@@ -48,36 +48,36 @@ export const CONFIG = {
   MONSTER_EASE: 4,           // how quickly it glides to its new place
 
   DEFAULT_VOLUME: 80,        // 0 to 100, used when there is no saved volume
-  MENU_SCROLL_SPEED: 55,      // world units per second for the animated menu
+  MENU_SCROLL_SPEED: 55,     // world units per second for the animated menu
 
   ORB_GLOW_STEP: 10,         // each orb widens the glow by this many world units
   ORB_GLOW_MAX: 100,         // maximum extra glow radius
   ORB_GLOW_TIME: 3,          // seconds for the glow bonus to fade away
   ORBS_PER_PUSH: 10,         // every this many orbs...
   ORB_PUSH: 0.1,             // ...pushes the monster back by this much
-  DARKNESS_MAX: 0.7,          // darkness alpha can never go above this
+  DARKNESS_MAX: 0.7,         // darkness alpha can never go above this
 
   INJURY_HEAL_TIME: 10,      // seconds of clean running to heal
   INJURY_MONSTER_FLOOR: 0.6, // monster stays at least this close while injured
   INJURY_MONSTER_GAIN: 0.25, // how close the monster gets when you are first injured
-  INJURY_FLASH_TIME: 0.35,    // seconds of red edge flash on injury
+  INJURY_FLASH_TIME: 0.35,   // seconds of red edge flash on injury
 
-  SCARE_MIN_RUN_TIME: 15,      // no jump scare before this many seconds of a run
-  SCARE_LEAD_TIME: 1.2,        // reserved clear corridor before the hazard (seconds at current speed)
-  SCARE_TAIL_TIME: 0.85,       // reserved clear corridor after the hazard
-  SCARE_REVEAL_TIME: 0.5,      // hazard stays hidden and harmless until TTA is this long
-  SCARE_APPEAR_TIME: 0.15,     // must finish appearing within this many seconds
-  SCARE_RETRY_GAP: 6,           // seconds before trying another scare if one cannot be placed
+  SCARE_MIN_RUN_TIME: 15,    // no jump scare before this many seconds of a run
+  SCARE_LEAD_TIME: 1.2,      // reserved clear corridor before the hazard (seconds)
+  SCARE_TAIL_TIME: 0.85,     // reserved clear corridor after the hazard
+  SCARE_REVEAL_TIME: 0.5,    // hazard stays hidden and harmless until TTA is this long
+  SCARE_APPEAR_TIME: 0.15,   // must finish appearing within this many seconds
+  SCARE_RETRY_GAP: 6,        // seconds before trying another scare if one cannot be placed
 
-  POWERUP_EVERY_MIN: 18,       // seconds minimum between pickups
-  POWERUP_EVERY_MAX: 25,       // seconds maximum between pickups
-  POWERUP_DURATION: {          // base seconds
+  POWERUP_EVERY_MIN: 18,     // seconds minimum between pickups
+  POWERUP_EVERY_MAX: 25,     // seconds maximum between pickups
+  POWERUP_DURATION: {
     shield: 10,
     magnet: 8,
     immortal: 5
   },
-  MAGNET_RADIUS: 180,          // world units pull radius
-  POWERUP_SIZE: 24,             // pickup drawing radius (world units)
+  MAGNET_RADIUS: 180,        // world units pull radius
+  POWERUP_SIZE: 24,          // pickup drawing radius (world units)
 
   UPGRADE_MULTIPLIERS: [1, 1.3, 1.6],   // level 0, 1, 2
   UPGRADE_RUNS: 5                       // one purchase lasts this many runs

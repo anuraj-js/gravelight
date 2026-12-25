@@ -6,7 +6,7 @@ export function createMonster() {
     closeness: CONFIG.MONSTER_START,
     previous: CONFIG.MONSTER_START,
     time: 0,
-    floor: 0   // minimum closeness (0.6 while injured)
+    floor: 0
   };
 
   function approach() {
@@ -14,7 +14,9 @@ export function createMonster() {
   }
 
   function repel() {
-    if (monster.target < 1) monster.target = Math.max(0, monster.target - CONFIG.LANTERN_PUSH);
+    if (monster.target < 1) {
+      monster.target = Math.max(monster.floor, monster.target - CONFIG.LANTERN_PUSH);
+    }
   }
 
   function pushBack(amount) {
@@ -24,8 +26,8 @@ export function createMonster() {
   }
 
   function setFloor(value) {
-    monster.floor = value;
-    if (monster.target < value) monster.target = value;
+    monster.floor = Math.max(0, Math.min(0.95, value));
+    if (monster.target < monster.floor) monster.target = monster.floor;
   }
 
   function update(dt) {

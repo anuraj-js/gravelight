@@ -1,6 +1,5 @@
 // Scenery only: nothing here affects the gameplay.
 
-// Draw something once onto a hidden canvas, then reuse it (much faster)
 function sprite(width, height, paint) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -9,7 +8,6 @@ function sprite(width, height, paint) {
   return canvas;
 }
 
-// A dead tree: each branch splits into two thinner ones
 function branch(ctx, x, y, angle, length, depth) {
   const endX = x + Math.sin(angle) * length;
   const endY = y - Math.cos(angle) * length;
@@ -42,7 +40,6 @@ const fog = sprite(256, 64, (ctx) => {
   ctx.fillRect(0, 0, 256, 256);
 });
 
-// Fixed "random" numbers, so scenery doesn't change from frame to frame
 const noise = (n) => {
   const v = Math.sin(n * 127.1) * 43758.5453;
   return v - Math.floor(v);
@@ -52,17 +49,15 @@ let fogOn = true;
 let lastFrame = 0;
 let average = 1 / 60;
 
-// Turn the fog off for good if the device can't keep up
 function checkSpeed() {
   const now = performance.now();
   const delta = (now - lastFrame) / 1000;
   lastFrame = now;
-  if (delta > 0.2) return;   // ignore pauses
+  if (delta > 0.2) return;
   average = average * 0.97 + delta * 0.03;
   if (average > 0.025) fogOn = false;
 }
 
-// Calls draw() for every repeat of a scrolling item that is on screen
 function repeat(scroll, spacing, width, margin, draw) {
   const first = Math.floor((scroll - margin) / spacing);
   for (let i = first; i * spacing - scroll < width + margin; i++) {
@@ -70,15 +65,22 @@ function repeat(scroll, spacing, width, margin, draw) {
   }
 }
 
+// Cache the sky gradient per groundY to avoid per-frame allocation
+let skyKey = -1;
+let skyGradient = null;
+
 export function drawBackground(view, distance, menuMode = false) {
   const { ctx, width, height, groundY } = view;
   const time = performance.now() / 1000;
   checkSpeed();
 
-  const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-  sky.addColorStop(0, '#070918');
-  sky.addColorStop(1, '#2b2f55');
-  ctx.fillStyle = sky;
+  if (skyKey !== groundY || !skyGradient) {
+    skyKey = groundY;
+    skyGradient = ctx.createLinearGradient(0, 0, 0, groundY);
+    skyGradient.addColorStop(0, '#070918');
+    skyGradient.addColorStop(1, '#2b2f55');
+  }
+  ctx.fillStyle = skyGradient;
   ctx.fillRect(-20, -20, width + 40, height + 40);
 
   ctx.fillStyle = '#cfd3ee';
@@ -86,14 +88,12 @@ export function drawBackground(view, distance, menuMode = false) {
     ctx.fillRect(noise(i) * width, noise(i + 99) * (groundY - 120), 2, 2);
   }
 
-  // Moon: gently pulses in the menu
   const moonPulse = menuMode ? Math.sin(time * 1.4) * 2 : 0;
   ctx.fillStyle = '#e8e2cc';
   ctx.beginPath();
   ctx.arc(width * 0.78, groundY - 200, 28 + moonPulse, 0, Math.PI * 2);
   ctx.fill();
 
-  // Far things scroll slowly, which gives a sense of depth
   repeat(distance * 0.2, 130, width, 120, (x, i) => {
     const h = 110 + noise(i) * 60;
     ctx.drawImage(farTree, x - h * 0.45, groundY - h, h * 0.9, h);
@@ -103,7 +103,6 @@ export function drawBackground(view, distance, menuMode = false) {
     ctx.drawImage(nearTree, x - h * 0.45, groundY - h, h * 0.9, h);
   });
 
-  // Flickering lanterns on posts
   repeat(distance, 620, width, 80, (x, i) => {
     const flicker = 0.75 + Math.sin(time * 13 + i) * 0.1 + Math.sin(time * 31) * 0.08;
     ctx.fillStyle = '#15121a';
@@ -116,7 +115,6 @@ export function drawBackground(view, distance, menuMode = false) {
     ctx.fillRect(x - 5, groundY - 101, 10, 14);
   });
 
-  // In the menu, a faint glimpse of the Hollow's eyes drifting in the dark
   if (menuMode) {
     const drift = (time * 18) % (width + 160) - 80;
     const blink = Math.sin(time * 0.9) > 0.92 ? 0 : 1;
@@ -133,7 +131,6 @@ export function drawBackground(view, distance, menuMode = false) {
     });
   }
 
-  // Broken stone path
   ctx.fillStyle = '#17151a';
   ctx.fillRect(-20, groundY, width + 40, height - groundY + 20);
   repeat(distance, 90, width, 90, (x, i) => {
