@@ -8,7 +8,11 @@ import { createEvents } from './world/events.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
-import { loadScores, loadVolume, saveVolume, loadProfile, resetProgress, addScore, bankCoins } from './core/storage.js';
+import { OUTFITS, UPGRADES } from './world/shopData.js';
+import {
+  loadScores, loadVolume, saveVolume, loadProfile, resetProgress,
+  addScore, bankCoins, buyOutfit, equipOutfit, buyUpgrade, consumeUpgradeRun
+} from './core/storage.js';
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
 import { drawBackground } from './render/background.js';
@@ -30,12 +34,15 @@ let menuLoopId = null;
 let menuLast = 0;
 
 function reset() {
+  const profile = loadProfile();
+  const outfit = OUTFITS.find((o) => o.id === profile.equipped) || OUTFITS[0];
   state = {
     distance: 0, previous: 0, speed: CONFIG.SPEED,
     orbs: 0, orbGlow: 0, orbGlowTime: 0,
-    pose: 'run', lantern: 0, banked: false
+    pose: 'run', lantern: 0, banked: false,
+    upgradeLevels: { shield: 0, magnet: 0, immortal: 0 }
   };
-  player = createPlayer();
+  player = createPlayer(outfit.palette);
   monster = createMonster();
   path = createPath();
   items = createItems();
@@ -123,7 +130,9 @@ function update(dt) {
     sound.lantern();
   }
   for (const type of picked) {
-    player.addPowerup(type, CONFIG.POWERUP_DURATION[type]);
+    const lvl = state.upgradeLevels[type] || 0;
+    const mult = CONFIG.UPGRADE_MULTIPLIERS[lvl];
+    player.addPowerup(type, CONFIG.POWERUP_DURATION[type] * mult);
     sound.powerup();
   }
 
@@ -243,6 +252,12 @@ function stopMenuLoop() {
 function startRun() {
   stopMenuLoop();
   reset();
+  // Consume one run of each active upgrade and remember its level for this run
+  state.upgradeLevels = {
+    shield: consumeUpgradeRun('shield'),
+    magnet: consumeUpgradeRun('magnet'),
+    immortal: consumeUpgradeRun('immortal')
+  };
   mode = 'playing';
   document.body.classList.add('playing');
   screens.hide();
@@ -296,6 +311,37 @@ function handleAction(action, value) {
   if (action === 'confirm-reset') {
     resetProgress();
     screens.show('settings');
+  }
+  if (action === 'get-shop-data') {
+    const p = loadProfile();
+    return {
+      coins: p.coins,
+      outfits: OUTFITS,
+      outfitsOwned: p.outfits,
+      equipped: p.equipped,
+      upgrades: UPGRADES,
+      upgradesOwned: p.upgrades
+    };
+  }
+  if (action === 'buy-outfit' && value?.id) {
+    const outfit = OUTFITS.find((o) => o.id === value.id);
+    if (outfit && buyOutfit(outfit.id, outfit.price)) {
+      sound.buy();
+      screens.show('shop');
+    }
+  }
+  if (action === 'equip-outfit' && value?.id) {
+    if (equipOutfit(value.id)) {
+      screens.show('shop');
+    }
+  }
+  if (action === 'buy-upgrade' && value?.id) {
+    const level = Number(value.level);
+    const price = Number(value.price);
+    if (buyUpgrade(value.id, price, level, CONFIG.UPGRADE_RUNS)) {
+      sound.buy();
+      screens.show('shop');
+    }
   }
   if (mode === 'paused') sound.pause();
 }

@@ -153,6 +153,43 @@ p { line-height: 1.4; }
 }
 #volumeValue { min-width: 2.2em; text-align: right; }
 
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 45vh;
+  overflow-y: auto;
+  text-align: left;
+}
+.shop-group-title {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.shop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #3a3a55;
+  border-radius: 6px;
+  background: rgba(20, 26, 51, 0.55);
+}
+.shop-item .shop-meta { font-size: 0.85rem; opacity: 0.8; }
+.shop-item button { min-height: 40px; font-size: 0.85rem; padding: 0 10px; }
+.shop-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+  border: 1px solid #d9d4c4;
+}
+
 /* Short screens (for example 568 x 320 landscape) */
 @media (max-height: 420px) {
   #overlay { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }

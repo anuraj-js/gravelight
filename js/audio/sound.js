@@ -147,6 +147,7 @@ export function createSound(startVolume = 80) {
     lantern: () => [440, 554, 659].forEach((f) => tone('triangle', f, f * 1.5, 0.8, 0.15)),
     pause: () => ctx?.suspend(),
     powerup: () => { tone('sine', 660, 990, 0.2, 0.25); tone('sine', 990, 1480, 0.25, 0.15); },
+    buy: () => { tone('triangle', 520, 780, 0.16, 0.2); tone('sine', 1040, 780, 0.12, 0.1); },
 
     // Volume is 0 to 100. Kept for the Settings slider (Stage 2).
     setVolume(v) {

@@ -93,3 +93,51 @@ export function bankCoins(amount) {
   saveProfile(profile);
   return profile.coins;
 }
+
+// Spend coins if affordable. Returns true on success.
+export function spendCoins(amount) {
+  const profile = loadProfile();
+  if (profile.coins < amount) return false;
+  profile.coins -= amount;
+  saveProfile(profile);
+  return true;
+}
+
+export function buyOutfit(id, price) {
+  const profile = loadProfile();
+  if (profile.outfits[id]) return false;
+  if (profile.coins < price) return false;
+  profile.coins -= price;
+  profile.outfits[id] = true;
+  saveProfile(profile);
+  return true;
+}
+
+export function equipOutfit(id) {
+  const profile = loadProfile();
+  if (!profile.outfits[id]) return false;
+  profile.equipped = id;
+  saveProfile(profile);
+  return true;
+}
+
+// Buy or refresh an upgrade to the given level for a number of runs.
+export function buyUpgrade(id, price, level, runs) {
+  const profile = loadProfile();
+  if (profile.coins < price) return false;
+  profile.coins -= price;
+  profile.upgrades[id] = { level, runs };
+  saveProfile(profile);
+  return true;
+}
+
+// Use one run of an active upgrade. Returns the level (0 if none left).
+export function consumeUpgradeRun(id) {
+  const profile = loadProfile();
+  const up = profile.upgrades[id];
+  if (!up || up.runs <= 0) return 0;
+  up.runs -= 1;
+  if (up.runs <= 0) up.level = 0;
+  saveProfile(profile);
+  return up.level;
+}

@@ -77,5 +77,8 @@ export const CONFIG = {
     immortal: 5
   },
   MAGNET_RADIUS: 180,          // world units pull radius
-  POWERUP_SIZE: 24             // pickup drawing radius (world units)
+  POWERUP_SIZE: 24,             // pickup drawing radius (world units)
+
+  UPGRADE_MULTIPLIERS: [1, 1.3, 1.6],   // level 0, 1, 2
+  UPGRADE_RUNS: 5                       // one purchase lasts this many runs
 };

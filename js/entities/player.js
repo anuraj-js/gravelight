@@ -10,7 +10,7 @@ export const DEFAULT_PALETTE = {
 };
 
 export function createPlayer(palette = DEFAULT_PALETTE) {
-  const colors = { ...DEFAULT_PALETTE, ...palette };
+  let colors = { ...DEFAULT_PALETTE, ...palette };
   const player = {
     state: 'run',
     lift: 0,
@@ -66,6 +66,10 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
     if (type === 'shield') player.shield = Math.max(player.shield, duration);
     if (type === 'magnet') player.magnet = Math.max(player.magnet, duration);
     if (type === 'immortal') player.immortal = Math.max(player.immortal, duration);
+  }
+
+  function setPalette(palette) {
+    colors = { ...DEFAULT_PALETTE, ...palette };
   }
 
   function update(dt, speed) {
@@ -291,7 +295,7 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
     data: player,
     jump, slide, stumble,
     setInjured, heal, updateInjury,
-    addPowerup,
+    addPowerup, setPalette,
     update, draw, getHitbox
   };
 }
