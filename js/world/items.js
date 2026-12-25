@@ -2,40 +2,45 @@ import { CONFIG } from '../config.js';
 import { playerBox } from './collision.js';
 
 const RADIUS = 7;
-const TYPES = ['shield', 'magnet', 'immortal'];
+const POWERUP_TYPES = ['shield', 'magnet', 'immortal'];
 
 export function createItems() {
   let orbs = [];
   let powerups = [];
   let nextLantern = CONFIG.LANTERN_EVERY;
-  let powerupTimer = CONFIG.POWERUP_EVERY_MIN + Math.random() * (CONFIG.POWERUP_EVERY_MAX - CONFIG.POWERUP_EVERY_MIN);
+  let powerupTimer = CONFIG.POWERUP_EVERY_MIN +
+    Math.random() * (CONFIG.POWERUP_EVERY_MAX - CONFIG.POWERUP_EVERY_MIN);
+  let powerupPending = false;
 
-  function spawnPowerup(obstacle, distance) {
-    const type = TYPES[Math.floor(Math.random() * TYPES.length)];
-    // Place over the safe arc of the obstacle (same safe route as orbs)
+  function spawnPowerup(obstacle) {
+    const type = POWERUP_TYPES[Math.floor(Math.random() * POWERUP_TYPES.length)];
     const middle = obstacle.x + obstacle.width / 2;
     const h = obstacle.type === 'branch' ? 14 : 90;
-    powerups.push({ x: middle, h, type, collected: false });
+    powerups.push({ x: middle, h, type });
   }
 
   function update(dt, distance, obstacles, player) {
-    // Countdown to next power-up; only place along safe obstacle routes
+    // Count down; when it hits 0, mark that a power-up is owed
     powerupTimer -= dt;
     if (powerupTimer <= 0) {
-      const safe = obstacles.find((o) => !o.stocked && o.type !== 'tree' &&
-        o.type !== 'groundSpikes' && o.type !== 'dropBranch' &&
-        o.x > distance + 200 && o.x < distance + 900);
-      if (safe) {
-        spawnPowerup(safe, distance);
-        powerupTimer = CONFIG.POWERUP_EVERY_MIN +
-          Math.random() * (CONFIG.POWERUP_EVERY_MAX - CONFIG.POWERUP_EVERY_MIN);
-      }
+      powerupTimer = CONFIG.POWERUP_EVERY_MIN +
+        Math.random() * (CONFIG.POWERUP_EVERY_MAX - CONFIG.POWERUP_EVERY_MIN);
+      powerupPending = true;
     }
 
     for (const o of obstacles) {
       if (o.stocked) continue;
       o.stocked = true;
+
+      // Do not put items on jump scare hazards
       if (o.type === 'tree' || o.type === 'groundSpikes' || o.type === 'dropBranch') continue;
+
+      // Place the owed power-up on this safe obstacle if it is still ahead
+      if (powerupPending && o.x > distance + 80) {
+        spawnPowerup(o);
+        powerupPending = false;
+      }
+
       if (o.x > nextLantern) {
         orbs.push({ x: o.x + o.width / 2, h: o.type === 'branch' ? 14 : 80, lantern: true });
         nextLantern = o.x + CONFIG.LANTERN_EVERY * (1 + Math.random() * 0.5);
@@ -53,15 +58,14 @@ export function createItems() {
     let lantern = false;
     const picked = [];
 
-    // Magnet pulls orbs within radius before normal pickup check
     if (player.magnet > 0) {
       for (const orb of orbs) {
         if (orb.lantern) continue;
         const dx = orb.x - (distance + CONFIG.PLAYER_WIDTH / 2);
         const dy = orb.h - (player.lift + CONFIG.PLAYER_HEIGHT / 2);
         if (dx * dx + dy * dy < CONFIG.MAGNET_RADIUS * CONFIG.MAGNET_RADIUS) {
-          orb.x += dx * -0.15;
-          orb.h += dy * -0.15;
+          orb.x -= dx * 0.15;
+          orb.h -= dy * 0.15;
         }
       }
     }
@@ -74,21 +78,18 @@ export function createItems() {
       return !touching && orb.x > distance - CONFIG.KEEP_BEHIND;
     });
 
-    // Power-up pickups
     powerups = powerups.filter((p) => {
-      const px = p.x;
-      const touching = px + CONFIG.POWERUP_SIZE / 2 > box.left &&
-                       px - CONFIG.POWERUP_SIZE / 2 < box.right &&
-                       p.h + CONFIG.POWERUP_SIZE / 2 > box.bottom &&
-                       p.h - CONFIG.POWERUP_SIZE / 2 < box.top;
+      const half = CONFIG.POWERUP_SIZE / 2;
+      const touching = p.x + half > box.left && p.x - half < box.right &&
+                       p.h + half > box.bottom && p.h - half < box.top;
       if (touching) picked.push(p.type);
-      return !touching && px > distance - CONFIG.KEEP_BEHIND;
+      return !touching && p.x > distance - CONFIG.KEEP_BEHIND;
     });
 
     return { collected, lantern, picked };
   }
 
-  function draw(view, distance, player) {
+  function draw(view, distance) {
     const { ctx, width, groundY } = view;
     const offset = width * CONFIG.PLAYER_X_RATIO - distance;
 
@@ -115,30 +116,30 @@ export function createItems() {
       }
     }
 
-    // Draw power-ups
     for (const p of powerups) {
       const x = p.x + offset;
       if (x < -30 || x > width + 30) continue;
       const y = groundY - p.h;
       const r = CONFIG.POWERUP_SIZE / 2;
-      const glow = Math.sin(performance.now() / 200) * 0.15 + 0.85;
+      const pulse = 0.85 + Math.sin(performance.now() / 200) * 0.15;
 
-      // Outer glow
-      ctx.fillStyle = p.type === 'shield' ? `rgba(120,190,255,${0.25 * glow})` :
-                      p.type === 'magnet' ? `rgba(255,120,190,${0.25 * glow})` :
-                      `rgba(255,220,120,${0.25 * glow})`;
+      const colour = p.type === 'shield' ? '#78beff' :
+                     p.type === 'magnet' ? '#ff78be' : '#ffdc78';
+      const glow = p.type === 'shield' ? 'rgba(120,190,255,0.28)' :
+                   p.type === 'magnet' ? 'rgba(255,120,190,0.28)' : 'rgba(255,220,120,0.28)';
+
+      ctx.fillStyle = glow;
+      ctx.globalAlpha = pulse;
       ctx.beginPath();
-      ctx.arc(x, y, r * 1.8, 0, Math.PI * 2);
+      ctx.arc(x, y, r * 1.9, 0, Math.PI * 2);
       ctx.fill();
 
-      // Icon circle
-      ctx.fillStyle = p.type === 'shield' ? '#78beff' :
-                      p.type === 'magnet' ? '#ff78be' : '#ffdc78';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = colour;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Simple code-drawn icon
       ctx.strokeStyle = '#141008';
       ctx.lineWidth = 2;
       ctx.beginPath();
