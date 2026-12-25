@@ -170,22 +170,46 @@ export function createPlayer(palette = DEFAULT_PALETTE) {
       points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
     };
-    line(colors.far, 6, [[0, -9], [12, -16], [20, -4]]);
-    line(colors.body, 11, [[0, -9], [-10, -18]]);
-    line(colors.scarf, 4, [[-9, -18], [-26, -22]]);
-    line(colors.body, 6, [[0, -8], [13, -7], [25, -3]]);
-    line(colors.body, 5, [[-7, -15], [-14, -4]]);
 
+    // Slight hunch while injured: shift body and head down/forward a bit
+    const hunch = player.injured ? 2 : 0;
+
+    // Far leg, knee up
+    line(colors.far, 6, [[0, -9], [12, -16 + hunch], [20, -4]]);
+    // Body
+    line(colors.body, 11, [[0, -9], [-10 + hunch, -18 + hunch]]);
+    // Scarf trailing back
+    line(colors.scarf, 4, [[-9 + hunch, -18 + hunch], [-26, -22]]);
+    // Near leg stretched forward
+    line(colors.body, 6, [[0, -8], [13, -7], [25, -3]]);
+    // Arm on the ground
+    line(colors.body, 5, [[-7 + hunch, -15 + hunch], [-14, -4]]);
+
+    // Head
     ctx.fillStyle = colors.body;
     ctx.beginPath();
-    ctx.arc(-13, -22, 6, 0, Math.PI * 2);
+    ctx.arc(-13 + hunch, -22 + hunch, 6, 0, Math.PI * 2);
     ctx.fill();
 
     if (player.injured) {
-      ctx.save();
-      ctx.translate(-2, 12);
-      drawWounds(ctx);
-      ctx.restore();
+      // Torn outfit edge on the torso
+      ctx.fillStyle = '#141008';
+      ctx.beginPath();
+      ctx.moveTo(-6, -16);
+      ctx.lineTo(-2, -14);
+      ctx.lineTo(-5, -11);
+      ctx.closePath();
+      ctx.fill();
+
+      // Thin wound marks on the torso and forward leg
+      ctx.strokeStyle = colors.wound;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-6, -17);
+      ctx.lineTo(-3, -15);
+      ctx.moveTo(3, -10);
+      ctx.lineTo(6, -8);
+      ctx.stroke();
     }
   }
 
