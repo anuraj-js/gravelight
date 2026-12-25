@@ -1,0 +1,11 @@
+// All tuning numbers live here. Distances are in "world units", not screen pixels.
+export const CONFIG = {
+  STEP: 1 / 60,          // length of one game update, in seconds
+  MAX_FRAME: 0.25,       // ignore huge time jumps after a lag spike
+  MIN_VIEW_WIDTH: 560,   // at least this much width is always visible
+  MIN_VIEW_HEIGHT: 360,  // and at least this much height
+  MAX_DPR: 2,            // cap sharpness to save low-end phones
+  GROUND_RATIO: 0.72,    // ground height, as a fraction of the screen
+  PLAYER_X_RATIO: 0.22,  // runner position, as a fraction of the width
+  SPEED: 220             // world units per second
+};

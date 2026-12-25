@@ -1,0 +1,38 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* Lock the page: no scrolling, zooming or text selection while playing */
+html, body {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: #0d1020;
+  color: #d9d4c4;
+  font: 16px Georgia, serif;
+}
+
+#game { display: block; width: 100%; height: 100%; }
+
+/* env() keeps text clear of phone notches */
+#hud {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: calc(env(safe-area-inset-left, 0px) + 12px);
+  font-size: 14px;
+}
+
+#pause {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 2rem;
+  background: rgba(5, 6, 14, 0.75);
+}
+#pause[hidden] { display: none; }
+#pause small { font-size: 1rem; }
