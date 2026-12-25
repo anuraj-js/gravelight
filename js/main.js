@@ -34,6 +34,7 @@ let menuLoopId = null;
 let menuLast = 0;
 
 function reset() {
+  shake.reset();   // clear any leftover screen shake
   const profile = loadProfile();
   const outfit = OUTFITS.find((o) => o.id === profile.equipped) || OUTFITS[0];
   state = {
@@ -190,7 +191,7 @@ function render(alpha) {
   const distance = state.previous + (state.distance - state.previous) * alpha;
 
   ctx.save();
-  shake.apply(ctx);
+  if (mode !== 'menu') shake.apply(ctx);
 
   drawBackground(view, distance, mode === 'menu');
 

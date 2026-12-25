@@ -16,6 +16,7 @@ export function createShake() {
   return {
     start() { if (!calm) time = CONFIG.SHAKE_TIME; },
     update(dt) { time = Math.max(0, time - dt); },
+    reset() { time = 0; },
     apply(ctx) {
       const strength = (time / CONFIG.SHAKE_TIME) * CONFIG.SHAKE_SIZE;
       ctx.translate((Math.random() - 0.5) * strength, (Math.random() - 0.5) * strength);
