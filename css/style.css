@@ -120,3 +120,33 @@ p { line-height: 1.4; }
   section { animation: none; }
   button { transition: none; }
 }
+
+/* Reset Progress dialog */
+.haunt-dialog {
+  margin: auto;
+  padding: 20px;
+  width: min(90vw, 320px);
+  background: rgba(13, 16, 32, 0.97);
+  color: #d9d4c4;
+  border: 1px solid #6d6a7c;
+  border-radius: 8px;
+  text-align: center;
+  font: inherit;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.7);
+}
+.haunt-dialog::backdrop {
+  background: rgba(5, 6, 14, 0.78);
+}
+.haunt-dialog h2 { font-size: 1.5rem; color: #f0a640; margin-bottom: 10px; }
+.haunt-dialog p { font-size: 0.95rem; line-height: 1.4; margin-bottom: 16px; }
+.dialog-buttons { display: flex; gap: 10px; justify-content: center; }
+.dialog-buttons button { flex: 1; }
+button.danger {
+  background: #a8322c;
+  border-color: #a8322c;
+  color: #fff;
+}
+button.danger:hover { background: #c94038; border-color: #c94038; }
+@media (prefers-reduced-motion: reduce) {
+  .haunt-dialog { animation: none; }
+}

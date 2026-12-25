@@ -17,6 +17,46 @@ export function createScreens(onAction) {
     });
   }
 
+  // Reset Progress dialog
+  const dialog = document.getElementById('resetDialog');
+  const cancelButton = document.getElementById('resetCancel');
+  const confirmButton = document.getElementById('resetConfirm');
+  let returnFocusTo = null;
+
+  if (dialog) {
+    // Backdrop click cancels
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closeDialog(false);
+    });
+    // Escape cancels
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeDialog(false);
+    });
+    cancelButton.addEventListener('click', () => closeDialog(false));
+    confirmButton.addEventListener('click', () => closeDialog(true));
+  }
+
+  function openDialog() {
+    if (!dialog) return;
+    returnFocusTo = document.activeElement;
+    dialog.showModal();
+    // Cancel is focused and highlighted by default
+    cancelButton.focus();
+  }
+
+  function closeDialog(confirmed) {
+    if (!dialog || !dialog.open) return;
+    dialog.close();
+    if (confirmed) onAction('confirm-reset');
+    if (returnFocusTo && typeof returnFocusTo.focus === 'function') {
+      returnFocusTo.focus();
+    } else {
+      const resetBtn = overlay.querySelector('[data-action="reset-progress"]');
+      if (resetBtn) resetBtn.focus();
+    }
+  }
+
   document.addEventListener('click', (e) => {
     const button = e.target.closest('button[data-action]');
     if (!button || button.disabled) return;
@@ -49,6 +89,8 @@ export function createScreens(onAction) {
     },
     isOpen: () => !overlay.hidden,
     activeScreen: () => activeScreen,
+    isDialogOpen: () => !!(dialog && dialog.open),
+    openResetDialog: openDialog,
 
     // Enter or Space presses the focused button, or else the main one
     pressPrimary() {

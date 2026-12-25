@@ -77,3 +77,10 @@ export function saveVolume(volume) {
   profile.volume = Math.max(0, Math.min(100, Number(volume) || 0));
   saveProfile(profile);
 }
+
+// Delete coins, outfits, upgrades and high scores, but keep the volume
+export function resetProgress() {
+  const current = loadProfile();
+  write(PROFILE, cleanProfile({ ...DEFAULT_PROFILE, volume: current.volume }));
+  write(SCORES, []);
+}

@@ -8,7 +8,7 @@ import { createEvents } from './world/events.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
-import { loadScores, loadVolume, saveVolume, loadProfile, addScore } from './core/storage.js';
+import { loadScores, loadVolume, saveVolume, loadProfile, resetProgress, addScore } from './core/storage.js';
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
 import { drawBackground } from './render/background.js';
@@ -224,8 +224,9 @@ function handleAction(action, value) {
   }
   if (action === 'get-volume') return sound.getVolume();
   if (action === 'get-coins') return loadProfile().coins;
-  if (action === 'reset-progress') {
-    // Stage 3 replaces this with the custom dialog
+  if (action === 'reset-progress') screens.openResetDialog();
+  if (action === 'confirm-reset') {
+    resetProgress();
     screens.show('settings');
   }
   if (mode === 'paused') sound.pause();   // tapping a button must not restart the wind
@@ -244,7 +245,9 @@ setupInput({
 });
 
 window.addEventListener('keydown', (e) => {
-  // A future dialog gets priority; for now check the overlay screen
+  // An open dialog takes priority over all other keys
+  if (screens.isDialogOpen()) return;
+
   const inMenu = screens.isOpen();
   if ((e.code === 'Space' || e.code === 'Enter') && inMenu) {
     e.preventDefault();
