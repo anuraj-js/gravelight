@@ -1,4 +1,5 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 /* Lock the page: no scrolling, zooming or text selection while playing */
 html, body {
@@ -17,22 +18,49 @@ html, body {
 
 #game { display: block; width: 100%; height: 100%; }
 
-/* env() keeps text clear of phone notches */
+button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  font: inherit;
+  color: inherit;
+  background: rgba(20, 26, 51, 0.9);
+  border: 1px solid #6d6a7c;
+  border-radius: 6px;
+  cursor: pointer;
+}
+button.primary { background: #f0a640; border-color: #f0a640; color: #141008; }
+button:focus-visible { outline: 3px solid #a8f5e4; outline-offset: 2px; }
+
+/* env() keeps the HUD clear of phone notches */
 #hud {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  z-index: 2;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
   left: calc(env(safe-area-inset-left, 0px) + 12px);
-  font-size: 14px;
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;   /* swipes pass through the empty part */
 }
+#hud div { display: flex; gap: 8px; margin-left: auto; }
+#hud button { pointer-events: auto; font-size: 14px; }
 
-#pause {
+#overlay {
   position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  padding: calc(env(safe-area-inset-top, 0px) + 56px) 16px env(safe-area-inset-bottom, 0px);
+  background: rgba(5, 6, 14, 0.7);
   text-align: center;
-  font-size: 2rem;
-  background: rgba(5, 6, 14, 0.75);
 }
-#pause[hidden] { display: none; }
-#pause small { font-size: 1rem; }
+section {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 280px);
+}
+h1 { font-size: 2.6rem; color: #f0a640; }
+ol { list-style-position: inside; line-height: 1.5; }

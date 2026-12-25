@@ -7,14 +7,17 @@ import { createMonster } from './entities/monster.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
+import { loadScores, loadMuted, saveMuted, addScore } from './core/storage.js';
+import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
 import { createShake } from './render/effects.js';
 
-const hud = document.getElementById('hud');
-const overlay = document.getElementById('pause');
-const message = overlay.querySelector('p');
 const shake = createShake();
-const sound = createSound();
+const sound = createSound(loadMuted());
+const screens = createScreens(handleAction);
+screens.setMuted(loadMuted());
+
+let mode = 'menu';   // 'menu', 'playing', 'paused' or 'over'
 
 // Everything that belongs to one run is rebuilt by reset()
 let state, player, monster, path, items;
@@ -22,7 +25,7 @@ let view = null;
 let showHitbox = false;   // press H to toggle
 
 function reset() {
-  state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, pose: 'run', over: false, overAt: 0 };
+  state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, pose: 'run' };
   player = createPlayer();
   monster = createMonster();
   path = createPath();
@@ -73,11 +76,10 @@ function stumble() {
 const score = () => Math.floor(state.distance / 10) + state.orbs * CONFIG.ORB_POINTS;
 
 function endRun(title) {
-  state.over = true;
-  state.overAt = performance.now();
+  mode = 'over';
   loop.stop();
   sound.death();
-  showOverlay(`${title}<br><small>Score ${score()}. Tap or press a key to run again</small>`);
+  screens.showGameOver(title, score(), addScore(score()));
 }
 
 function render(alpha) {
@@ -118,57 +120,91 @@ function render(alpha) {
   }
   ctx.restore();
 
-  hud.textContent = `Score ${score()}  |  Orbs ${state.orbs}`;
+  screens.setScore(mode === 'menu' ? '' : `Score ${score()}`);
 }
 
-const loop = createLoop(update, (alpha) => render(state.over ? 1 : alpha));
+const loop = createLoop(update, (alpha) => render(mode === 'playing' ? alpha : 1));
 
-function showOverlay(html) {
-  message.innerHTML = html;
-  overlay.hidden = false;
-}
-
-function pause() {
-  sound.pause();
-  if (state.over) return;
-  loop.stop();
-  showOverlay('Paused<br><small>Tap or press any key</small>');
-}
-
-function resume(e) {
-  if (overlay.hidden || document.hidden || e?.repeat) return;
-  if (state.over) {
-    if (performance.now() - state.overAt < 600) return;   // avoid an accidental restart
-    reset();
-  }
-  overlay.hidden = true;
+function startRun() {
+  reset();
+  mode = 'playing';
+  screens.hide();
+  sound.unlock();
   loop.start();
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+function pause() {
+  if (mode !== 'playing') return;
+  mode = 'paused';
+  loop.stop();
+  sound.pause();
+  screens.show('pause');
+}
 
-// Registered before "resume", so the key that unpauses doesn't also jump
-const isPlaying = () => overlay.hidden;
-setupInput({
-  jump: () => { if (isPlaying()) player.jump(); },
-  slide: () => { if (isPlaying()) player.slide(); }
-});
-overlay.addEventListener('pointerdown', resume);
-window.addEventListener('keydown', resume);
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyH') showHitbox = !showHitbox;
-});
+function resume() {
+  mode = 'playing';
+  screens.hide();
+  sound.unlock();
+  loop.start();
+}
+
+function toMenu() {
+  mode = 'menu';
+  reset();
+  render(1);
+  screens.show('menu');
+}
+
+// Every button on the page ends up here
+function handleAction(action) {
+  if (action === 'play') startRun();
+  if (action === 'pause') pause();
+  if (action === 'resume') resume();
+  if (action === 'menu') toMenu();
+  if (action === 'scores') screens.showScores(loadScores());
+  if (action === 'mute') toggleMute();
+  if (mode === 'paused') sound.pause();   // tapping a button must not restart the wind
+}
+
+function toggleMute() {
+  const muted = sound.toggleMute();
+  saveMuted(muted);
+  screens.setMuted(muted);
+}
 
 // Start the audio on the first tap or key press
 for (const type of ['pointerdown', 'pointerup', 'keydown']) {
   window.addEventListener(type, sound.unlock);
 }
+
+// Registered before the menu keys, so starting a run doesn't also jump
+const isPlaying = () => mode === 'playing';
+setupInput({
+  jump: () => { if (isPlaying()) player.jump(); },
+  slide: () => { if (isPlaying()) player.slide(); }
+});
+
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyM' && !e.repeat) sound.toggleMute();
+  if ((e.code === 'Space' || e.code === 'Enter') && screens.isOpen()) {
+    e.preventDefault();
+    if (!e.repeat) screens.pressPrimary();
+  }
+  if (e.repeat) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (mode === 'playing') pause();
+    else if (mode === 'paused') resume();
+  }
+  if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyH') showHitbox = !showHitbox;
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  pause();
+  sound.pause();
 });
 
 // Stop older iPhones from scrolling the page
 document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
-if (document.hidden) pause();
-else loop.start();
+render(1);   // draw the scene behind the menu

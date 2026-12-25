@@ -8,8 +8,43 @@
 </head>
 <body>
   <canvas id="game"></canvas>
-  <div id="hud"></div>
-  <div id="pause" hidden><p>Paused<br><small>Tap or press any key</small></p></div>
+
+  <header id="hud">
+    <span id="score"></span>
+    <div>
+      <button id="mute" data-action="mute">Sound on</button>
+      <button id="pauseButton" data-action="pause" hidden>Pause</button>
+    </div>
+  </header>
+
+  <main id="overlay">
+    <section data-screen="menu">
+      <h1>Gravelight</h1>
+      <p>Swipe up or press Space to jump.<br>Swipe down or press ↓ to slide.</p>
+      <button class="primary" data-action="play">Play</button>
+      <button data-action="scores">High scores</button>
+    </section>
+
+    <section data-screen="scores" hidden>
+      <h2>High scores</h2>
+      <ol id="scoreList"></ol>
+      <button class="primary" data-action="menu">Back</button>
+    </section>
+
+    <section data-screen="pause" hidden>
+      <h2>Paused</h2>
+      <button class="primary" data-action="resume">Resume</button>
+      <button data-action="menu">Main menu</button>
+    </section>
+
+    <section data-screen="over" hidden>
+      <h2 id="overTitle"></h2>
+      <p id="overScore"></p>
+      <button class="primary" data-action="play">Run again</button>
+      <button data-action="menu">Main menu</button>
+    </section>
+  </main>
+
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

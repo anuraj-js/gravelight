@@ -1,10 +1,10 @@
 import { CONFIG } from '../config.js';
 
 // Every sound is made here with the Web Audio API: no audio files.
-export function createSound() {
+export function createSound(startMuted = false) {
   let ctx = null;
   let master, noiseBuffer;
-  let muted = false;
+  let muted = startMuted;
   let stepTimer = 0, heavyTimer = 0, growlTimer = 2;
 
   // Browsers only allow audio after a tap or key press
@@ -143,6 +143,7 @@ export function createSound() {
     toggleMute() {
       muted = !muted;
       if (master) master.gain.value = muted ? 0 : 0.8;
+      return muted;
     }
   };
 }
