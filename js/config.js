@@ -7,7 +7,13 @@ export const CONFIG = {
   MAX_DPR: 2,            // cap sharpness to save low-end phones
   GROUND_RATIO: 0.72,    // ground height, as a fraction of the screen
   PLAYER_X_RATIO: 0.22,  // runner position, as a fraction of the width
-  SPEED: 220,            // world units per second
+  SPEED: 220,            // starting speed, world units per second
+  MAX_SPEED: 420,
+  ACCELERATION: 4,       // speed gained every second
+
+  FIRST_CHUNK: 500,      // empty runway before the first obstacle
+  SPAWN_MARGIN: 200,     // build chunks this far past the right edge
+  KEEP_BEHIND: 400,      // delete chunks this far behind the runner
 
   PLAYER_WIDTH: 28,      // hitbox size
   PLAYER_HEIGHT: 56,

@@ -3,22 +3,26 @@ import { setupCanvas } from './core/canvas.js';
 import { createLoop } from './core/loop.js';
 import { setupInput } from './core/input.js';
 import { createPlayer } from './entities/player.js';
+import { createPath } from './world/path.js';
 
 const hud = document.getElementById('hud');
 const pauseScreen = document.getElementById('pause');
 
 // Game state is kept separate from screen size, so rotating never resets it
-const state = { distance: 0, previous: 0, time: 0 };
+const state = { distance: 0, previous: 0, time: 0, speed: CONFIG.SPEED };
 const player = createPlayer();
+const path = createPath();
 let showHitbox = false;   // press H to toggle
 
 const view = setupCanvas(document.getElementById('game'), () => render(1));
 
 function update(dt) {
+  state.speed = Math.min(CONFIG.MAX_SPEED, state.speed + CONFIG.ACCELERATION * dt);
   state.previous = state.distance;
-  state.distance += CONFIG.SPEED * dt;   // speed x time
+  state.distance += state.speed * dt;   // speed x time
   state.time += dt;
-  player.update(dt, CONFIG.SPEED);
+  player.update(dt, state.speed);
+  path.update(state.distance, state.speed, view.width);
 }
 
 function render(alpha) {
@@ -51,6 +55,7 @@ function draw(view, alpha) {
     ctx.fillRect(x, groundY, 70, 14);
   }
 
+  path.draw(view, distance, showHitbox);
   player.draw(view, alpha);
 
   if (showHitbox) {
@@ -60,7 +65,7 @@ function draw(view, alpha) {
     ctx.strokeRect(box.x, box.y, box.width, box.height);
   }
 
-  hud.textContent = `Distance ${Math.floor(distance / 10)} m`;
+  hud.textContent = `Distance ${Math.floor(distance / 10)} m` + (showHitbox ? `  |  speed ${Math.round(state.speed)}` : '');
 }
 
 const loop = createLoop(update, render);
