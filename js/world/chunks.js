@@ -3,7 +3,8 @@ export const TYPES = {
   root:   { width: 30, bottom: 0,  height: 18 },   // jump
   spikes: { width: 44, bottom: 0,  height: 22 },   // jump
   gap:    { width: 80, bottom: 0,  height: 0 },    // jump
-  branch: { width: 40, bottom: 36, height: 500 }   // slide
+  branch: { width: 40, bottom: 36, height: 500 },  // slide
+  tree:   { width: 36, bottom: 0,  height: 26 }    // jump (falling tree event)
 };
 
 // Fairness rules, in seconds of running time (so they hold at any speed)

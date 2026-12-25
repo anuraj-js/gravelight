@@ -34,6 +34,14 @@ export const CONFIG = {
   ORB_CHANCE: 0.6,       // chance an obstacle has orbs
   ORB_POINTS: 10,
 
+  FIRST_EVENT: 12,           // seconds before the first haunted event
+  EVENT_GAP: 14,             // minimum seconds between events
+  TREE_WARNING: 1.8,         // seconds of warning
+  BLACKOUT_TIME: 1.6,
+  LANTERN_EVERY: 4000,       // distance between lanterns
+  LANTERN_TIME: 6,           // seconds of extra light
+  LANTERN_PUSH: 0.5,         // how far the monster is driven back
+
   MONSTER_START: 0.2,        // 0 = far behind, 1 = caught
   MONSTER_GAIN: 0.35,        // closer by this much per stumble
   MONSTER_FALL_BACK: 0.03,   // further away per second of clean running

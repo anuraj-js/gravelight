@@ -14,6 +14,11 @@ export function createMonster() {
     monster.target = Math.min(1, monster.target + CONFIG.MONSTER_GAIN);
   }
 
+  // The lantern drives it back, unless it has already got you
+  function repel() {
+    if (monster.target < 1) monster.target = Math.max(0, monster.target - CONFIG.LANTERN_PUSH);
+  }
+
   function update(dt) {
     monster.time += dt;
     monster.previous = monster.closeness;
@@ -73,5 +78,5 @@ export function createMonster() {
     ctx.restore();
   }
 
-  return { data: monster, approach, update, draw, hasCaught };
+  return { data: monster, approach, repel, update, draw, hasCaught };
 }

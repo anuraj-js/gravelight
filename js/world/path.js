@@ -6,6 +6,7 @@ export function createPath() {
   let chunks = [];
   let nextStart = CONFIG.FIRST_CHUNK;   // safe runway at the beginning
   let last = null;
+  let treeWanted = false;
 
   function pickChunk(speed) {
     const progress = (speed - CONFIG.SPEED) / (CONFIG.MAX_SPEED - CONFIG.SPEED);
@@ -17,7 +18,9 @@ export function createPath() {
 
   function spawn(speed) {
     let x = nextStart;
-    const obstacles = pickChunk(speed).steps.map(([type, wait]) => {
+    const steps = treeWanted ? [['tree', 1.2]] : pickChunk(speed).steps;
+    treeWanted = false;
+    const obstacles = steps.map(([type, wait]) => {
       x += wait * speed;                 // time turned into distance
       const obstacle = { type, x, ...TYPES[type] };
       x += obstacle.width;
@@ -38,7 +41,9 @@ export function createPath() {
 
   const obstacles = () => chunks.flatMap((c) => c.obstacles);
 
-  function draw(view, distance, showHitbox) {
+  const requestTree = () => { treeWanted = true; };
+
+  function draw(view, distance, showHitbox, speed) {
     const { ctx, width, height, groundY } = view;
     const offset = width * CONFIG.PLAYER_X_RATIO - distance;
 
@@ -64,6 +69,15 @@ export function createPath() {
           ctx.lineTo(x + (i + 1) * 11, groundY);
         }
         ctx.fill();
+      } else if (o.type === 'tree') {
+        // Drops from above and lands 0.8 seconds before you reach it
+        const fall = Math.max(0, Math.min(1, ((o.x - distance) / speed - 0.8) / 0.8));
+        const y = top - fall * 260;
+        ctx.fillStyle = '#5a4332';
+        ctx.fillRect(x, y, o.width, o.height);
+        ctx.strokeStyle = '#b08a60';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 8, y + 6, o.width - 16, o.height - 12);
       } else {   // branch: a dead trunk hanging from above
         ctx.fillStyle = '#4b3a2c';
         ctx.fillRect(x, 0, o.width, groundY - o.bottom);
@@ -79,5 +93,5 @@ export function createPath() {
     }
   }
 
-  return { update, draw, obstacles };
+  return { update, draw, obstacles, requestTree };
 }

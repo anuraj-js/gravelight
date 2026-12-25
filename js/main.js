@@ -4,13 +4,14 @@ import { createLoop } from './core/loop.js';
 import { setupInput } from './core/input.js';
 import { createPlayer } from './entities/player.js';
 import { createMonster } from './entities/monster.js';
+import { createEvents } from './world/events.js';
 import { createPath } from './world/path.js';
 import { createItems } from './world/items.js';
 import { checkObstacles } from './world/collision.js';
 import { loadScores, loadMuted, saveMuted, addScore } from './core/storage.js';
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
-import { createShake } from './render/effects.js';
+import { createShake, drawDarkness } from './render/effects.js';
 
 const shake = createShake();
 const sound = createSound(loadMuted());
@@ -20,16 +21,17 @@ screens.setMuted(loadMuted());
 let mode = 'menu';   // 'menu', 'playing', 'paused' or 'over'
 
 // Everything that belongs to one run is rebuilt by reset()
-let state, player, monster, path, items;
+let state, player, monster, path, items, events;
 let view = null;
 let showHitbox = false;   // press H to toggle
 
 function reset() {
-  state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, pose: 'run' };
+  state = { distance: 0, previous: 0, speed: CONFIG.SPEED, orbs: 0, pose: 'run', lantern: 0 };
   player = createPlayer();
   monster = createMonster();
   path = createPath();
   items = createItems();
+  events = createEvents();
 }
 reset();
 
@@ -52,6 +54,10 @@ function update(dt) {
   }
   path.update(state.distance, state.speed, view.width);
 
+  const cue = events.update(dt, path, state.distance, state.speed);
+  if (cue) sound[cue]();
+  state.lantern = Math.max(0, state.lantern - dt);
+
   const result = checkObstacles(path.obstacles(), state.distance, player.data);
   if (result === 'hit') stumble();
   if (result === 'fall') {
@@ -60,8 +66,13 @@ function update(dt) {
   }
   if (monster.hasCaught()) return endRun('The Hollow caught you');
 
-  const collected = items.update(state.distance, path.obstacles(), player.data);
+  const { collected, lantern } = items.update(state.distance, path.obstacles(), player.data);
   if (collected) sound.orb();
+  if (lantern) {
+    state.lantern = CONFIG.LANTERN_TIME;
+    monster.repel();
+    sound.lantern();
+  }
   state.orbs += collected;
 }
 
@@ -108,10 +119,27 @@ function render(alpha) {
     ctx.fillRect(x, groundY, 70, 14);
   }
 
-  path.draw(view, distance, showHitbox);
+  path.draw(view, distance, showHitbox, state.speed);
   items.draw(view, distance);
   monster.draw(view, alpha);
   player.draw(view, alpha);
+
+  // Light around the runner: wider with a lantern, tighter in a blackout
+  const dark = events.darkness();
+  const lit = state.lantern > 0;
+  const normal = lit ? 540 : 430;
+  const small = Math.max(260, state.speed * 1.1);   // still enough time to react
+  const base = lit ? 0.3 : 0.55;
+  drawDarkness(view, width * CONFIG.PLAYER_X_RATIO + 14, groundY - 30,
+    normal + (small - normal) * dark,
+    base + ((lit ? 0.7 : 0.96) - base) * dark);
+
+  if (events.text()) {
+    ctx.fillStyle = '#ffd27a';
+    ctx.font = 'bold 28px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(events.text(), width / 2, groundY - 190);
+  }
   if (showHitbox) {
     const box = player.getHitbox(view);
     ctx.strokeStyle = '#66ff99';
