@@ -11,6 +11,7 @@ import { checkObstacles } from './world/collision.js';
 import { loadScores, loadMuted, saveMuted, addScore } from './core/storage.js';
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
+import { drawBackground } from './render/background.js';
 import { createShake, drawDarkness } from './render/effects.js';
 
 const shake = createShake();
@@ -102,22 +103,7 @@ function render(alpha) {
   ctx.save();
   shake.apply(ctx);
 
-  // Sky (drawn a little oversized so shaking shows no edges)
-  ctx.fillStyle = '#141a33';
-  ctx.fillRect(-20, -20, width + 40, height + 40);
-
-  ctx.fillStyle = '#d9d4c4';
-  ctx.beginPath();
-  ctx.arc(width * 0.78, groundY - 200, 28, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#23211f';
-  ctx.fillRect(-20, groundY, width + 40, height - groundY + 20);
-
-  ctx.fillStyle = '#4a4640';
-  for (let x = -(distance % 90); x < width; x += 90) {
-    ctx.fillRect(x, groundY, 70, 14);
-  }
+  drawBackground(view, distance);
 
   path.draw(view, distance, showHitbox, state.speed);
   items.draw(view, distance);
