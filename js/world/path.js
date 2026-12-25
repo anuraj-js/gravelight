@@ -18,35 +18,39 @@ export function createPath() {
 
   function spawn(speed) {
     let x = nextStart;
-
-    // Reserved jump scare slot: clear corridor before and after
-    if (scareRequest) {
-      const hazard = scareRequest;
-      scareRequest = null;
-      x += Math.max(CONFIG.SCARE_LEAD_TIME * speed, INNER_WAIT * speed);
-      const obstacle = {
-        type: hazard.type,
-        x,
-        ...TYPES[hazard.type],
-        scare: true,
-        fromAbove: hazard.fromAbove,
-        revealed: false,
-        warned: true
-      };
-      x += obstacle.width;
-      x += Math.max(CONFIG.SCARE_TAIL_TIME * speed, EDGE_WAIT * speed);
-      chunks.push({ end: x, obstacles: [obstacle] });
-      nextStart = x;
-      return;
-    }
-
     const steps = pickChunk(speed).steps;
-    const obstacles = steps.map(([type, wait]) => {
+    const obstacles = [];
+
+    const hazard = scareRequest;
+    scareRequest = null;
+    // Slot the scare after a random obstacle in the chunk (-1 = no scare)
+    const scareAfter = hazard ? Math.floor(Math.random() * steps.length) : -1;
+    let minWait = 0;
+
+    const add = (type, wait, extra = {}) => {
       x += wait * speed;
-      const obstacle = { type, x, ...TYPES[type] };
+      const obstacle = { type, x, ...TYPES[type], ...extra };
       x += obstacle.width;
-      return obstacle;
+      obstacles.push(obstacle);
+    };
+
+    steps.forEach(([type, wait], i) => {
+      add(type, Math.max(wait, minWait));
+      minWait = 0;
+
+      if (i === scareAfter) {
+        const gap = Math.max(INNER_WAIT, CONFIG.SCARE_GAP_MIN) +
+          Math.random() * CONFIG.SCARE_GAP_JITTER;
+        add(hazard.type, gap, {
+          scare: true,
+          fromAbove: hazard.fromAbove,
+          revealed: false,
+          warned: true
+        });
+        minWait = INNER_WAIT; // room to recover before the next obstacle
+      }
     });
+
     const end = x + EDGE_WAIT * speed;
     chunks.push({ end, obstacles });
     nextStart = end;
@@ -81,12 +85,10 @@ export function createPath() {
       if (o.scare && !o.revealed) continue;
 
       if (o.type === 'gap') {
-        // Dark pit
         ctx.fillStyle = '#05060c';
         ctx.fillRect(x, groundY, o.width, height - groundY);
 
         if (o.planked) {
-          // Wooden planks closing the pit
           const plankH = 7;
           ctx.fillStyle = '#7a5a3a';
           ctx.fillRect(x - 3, groundY - plankH, o.width + 6, plankH);

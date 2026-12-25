@@ -36,6 +36,7 @@ export const CONFIG = {
 
   FIRST_EVENT: 12,           // seconds before the first haunted event
   EVENT_GAP: 14,             // minimum seconds between events
+  EVENT_QUIET_CHANCE: 0.25,  // chance an event cycle is intentionally quiet (no blackout/scare)
   TREE_WARNING: 1.8,         // retained for legacy tree timing
   BLACKOUT_TIME: 1.6,
   LANTERN_EVERY: 4000,       // distance between lanterns
@@ -63,8 +64,8 @@ export const CONFIG = {
   INJURY_FLASH_TIME: 0.35,   // seconds of red edge flash on injury
 
   SCARE_MIN_RUN_TIME: 15,    // no jump scare before this many seconds of a run
-  SCARE_LEAD_TIME: 1.2,      // reserved clear corridor before the hazard (seconds)
-  SCARE_TAIL_TIME: 0.85,     // reserved clear corridor after the hazard
+  SCARE_GAP_MIN: 0.85,       // least time between the previous obstacle and a scare (seconds)
+  SCARE_GAP_JITTER: 0.3,     // random extra time on top
   SCARE_REVEAL_TIME: 0.5,    // hazard stays hidden and harmless until TTA is this long
   SCARE_APPEAR_TIME: 0.15,   // must finish appearing within this many seconds
   SCARE_RETRY_GAP: 6,        // seconds before trying another scare if one cannot be placed
