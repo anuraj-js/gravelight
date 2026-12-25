@@ -12,9 +12,10 @@ import { loadScores, loadVolume, saveVolume, loadProfile, resetProgress, addScor
 import { createScreens } from './ui/screens.js';
 import { createSound } from './audio/sound.js';
 import { drawBackground } from './render/background.js';
-import { createShake, drawDarkness } from './render/effects.js';
+import { createShake, createInjuryFlash, drawDarkness } from './render/effects.js';
 
 const shake = createShake();
+const injuryFlash = createInjuryFlash();
 const sound = createSound(loadVolume());
 const screens = createScreens(handleAction);
 
@@ -49,6 +50,7 @@ function update(dt) {
   state.previous = state.distance;
   state.distance += state.speed * dt;
   shake.update(dt);
+  injuryFlash.update(dt);
   player.update(dt, state.speed);
   monster.update(dt);
   sound.update(dt, state.speed, monster.data.closeness, player.data.state === 'run');
@@ -64,14 +66,24 @@ function update(dt) {
   if (cue) sound[cue]();
   state.lantern = Math.max(0, state.lantern - dt);
 
-  // Orb glow fades after 3 seconds
   if (state.orbGlowTime > 0) {
     state.orbGlowTime = Math.max(0, state.orbGlowTime - dt);
     if (state.orbGlowTime === 0) state.orbGlow = 0;
   }
 
+  // Injury timer: clean running heals after 10s
+  const clean = player.data.state === 'run';
+  const healed = player.updateInjury(dt, clean);
+  if (player.data.injured) {
+    monster.setFloor(CONFIG.INJURY_MONSTER_FLOOR);
+  } else if (healed) {
+    monster.setFloor(0);
+  } else {
+    monster.setFloor(0);
+  }
+
   const result = checkObstacles(path.obstacles(), state.distance, player.data);
-  if (result === 'hit') stumble();
+  if (result === 'hit') handleHit();
   if (result === 'fall') {
     player.data.lift = player.data.previousLift = -30;
     return endRun('You fell');
@@ -84,7 +96,6 @@ function update(dt) {
     state.orbs += collected;
     state.orbGlow = Math.min(CONFIG.ORB_GLOW_MAX, state.orbGlow + collected * CONFIG.ORB_GLOW_STEP);
     state.orbGlowTime = CONFIG.ORB_GLOW_TIME;
-    // Every 10 orbs pushes the monster back
     const before = Math.floor((state.orbs - collected) / CONFIG.ORBS_PER_PUSH);
     const after = Math.floor(state.orbs / CONFIG.ORBS_PER_PUSH);
     if (after > before) monster.pushBack(CONFIG.ORB_PUSH * (after - before));
@@ -96,17 +107,28 @@ function update(dt) {
   }
 }
 
-function stumble() {
+// Hit order: immortality (Stage 7) -> shield (Stage 7) -> injured -> run over
+function handleHit() {
+  if (player.data.hurt > 0) return;   // 0.8s protection: one obstacle counts once
   player.stumble();
-  sound.stumble();
   shake.start();
   state.speed = Math.max(CONFIG.SPEED, state.speed * CONFIG.STUMBLE_SLOWDOWN);
-  monster.approach();
+  if (!player.data.injured) {
+    // First damaging hit: become injured
+    player.setInjured(true);
+    monster.setFloor(CONFIG.INJURY_MONSTER_FLOOR);
+    monster.approach();
+    injuryFlash.start();
+    sound.pain();
+  } else {
+    // Another hit while injured ends the run
+    sound.stumble();
+    endRun('The Hollow caught you');
+  }
 }
 
 const score = () => Math.floor(state.distance / 10) + state.orbs * CONFIG.ORB_POINTS;
 
-// Bank the run's orbs once; safe to call from endRun, menu or pagehide
 function bankRun() {
   if (state.banked || state.orbs <= 0) return;
   state.banked = true;
@@ -138,7 +160,6 @@ function render(alpha) {
     monster.draw(view, alpha);
     player.draw(view, alpha);
 
-    // Darkness: width grows slightly with orb glow, alpha capped at DARKNESS_MAX
     const dark = events.darkness();
     const lit = state.lantern > 0;
     const glow = state.orbGlowTime > 0 ? state.orbGlow : 0;
@@ -164,6 +185,8 @@ function render(alpha) {
     ctx.strokeRect(box.x, box.y, box.width, box.height);
   }
   ctx.restore();
+
+  if (mode !== 'menu') injuryFlash.draw(view);
 
   screens.setScore(mode === 'menu' ? '' : `Score ${score()}`);
   screens.setRunCoins(mode === 'playing' || mode === 'paused' ? state.orbs : 0);

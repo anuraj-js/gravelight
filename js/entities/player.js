@@ -2,7 +2,15 @@ import { CONFIG } from '../config.js';
 
 const LEG = 12;   // length of the thigh and of the shin
 
-export function createPlayer() {
+export const DEFAULT_PALETTE = {
+  body: '#d9d4c4',
+  far: '#76705f',
+  scarf: '#f0a640',
+  wound: '#8c2f2f'
+};
+
+export function createPlayer(palette = DEFAULT_PALETTE) {
+  const colors = { ...DEFAULT_PALETTE, ...palette };
   const player = {
     state: 'run',   // 'run', 'jump' or 'slide'
     lift: 0,        // height above the ground (not a screen position)
@@ -13,11 +21,13 @@ export function createPlayer() {
     slideQueued: false,
     hurt: 0,        // seconds of stumble protection left
     phase: 0,       // where we are in the running cycle
-    previousPhase: 0
+    previousPhase: 0,
+    injured: false,
+    cleanTime: 0    // seconds of clean running while injured
   };
 
   function jump() {
-    player.jumpBuffer = CONFIG.JUMP_BUFFER;   // used in update()
+    player.jumpBuffer = CONFIG.JUMP_BUFFER;
   }
 
   function startSlide() {
@@ -30,7 +40,6 @@ export function createPlayer() {
     if (player.state !== 'jump') {
       startSlide();
     } else {
-      // Swiping down in mid-air drops fast, then slides on landing
       player.velocity = Math.min(player.velocity, -CONFIG.JUMP_SPEED);
       player.slideQueued = true;
     }
@@ -40,14 +49,22 @@ export function createPlayer() {
     player.hurt = CONFIG.HURT_TIME;
   }
 
+  function setInjured(value) {
+    player.injured = value;
+    if (!value) player.cleanTime = 0;
+  }
+
+  function heal() {
+    player.injured = false;
+    player.cleanTime = 0;
+  }
+
   function update(dt, speed) {
     player.hurt = Math.max(0, player.hurt - dt);
     player.previousPhase = player.phase;
     player.previousLift = player.lift;
-    // The legs move in step with the distance covered
     player.phase += (speed * dt / CONFIG.STRIDE_LENGTH) * Math.PI * 2;
 
-    // Jumping is allowed from running or sliding, never in mid-air
     if (player.jumpBuffer > 0 && player.state !== 'jump') {
       player.state = 'jump';
       player.velocity = CONFIG.JUMP_SPEED;
@@ -59,7 +76,7 @@ export function createPlayer() {
     if (player.state === 'jump') {
       player.velocity -= CONFIG.GRAVITY * dt;
       player.lift += player.velocity * dt;
-      if (player.lift <= 0) {          // landed
+      if (player.lift <= 0) {
         player.lift = 0;
         player.velocity = 0;
         player.state = 'run';
@@ -72,7 +89,17 @@ export function createPlayer() {
     }
   }
 
-  // The rectangle used for collisions (Stage 5)
+  // Advance the injury clean-run timer; main.js decides when a hit happened
+  function updateInjury(dt, clean) {
+    if (!player.injured) return false;
+    if (clean) player.cleanTime += dt;
+    if (player.cleanTime >= CONFIG.INJURY_HEAL_TIME) {
+      heal();
+      return true;   // healed
+    }
+    return false;
+  }
+
   function getHitbox(view, lift = player.lift) {
     const width = CONFIG.PLAYER_WIDTH;
     const height = player.state === 'slide' ? CONFIG.SLIDE_HEIGHT : CONFIG.PLAYER_HEIGHT;
@@ -84,10 +111,11 @@ export function createPlayer() {
     };
   }
 
-  // One leg: hip to knee to foot. Angle 0 points straight down.
-  function drawLeg(ctx, phase, colour) {
-    const thigh = Math.sin(phase) * 0.7;
-    const shin = thigh - Math.max(0, Math.cos(phase)) * 1.2;   // knee bends on the way forward
+  function drawLeg(ctx, phase, colour, limp = false) {
+    // Limping: one leg drags and the stride is uneven
+    const drag = limp ? (Math.sin(phase) > 0 ? 0.35 : 0.05) : 0;
+    const thigh = Math.sin(phase) * (0.7 - drag * 0.5);
+    const shin = thigh - Math.max(0, Math.cos(phase)) * (1.2 + drag);
     const kneeX = Math.sin(thigh) * LEG;
     const kneeY = -24 + Math.cos(thigh) * LEG;
 
@@ -112,7 +140,28 @@ export function createPlayer() {
     ctx.stroke();
   }
 
-  // Leaning back with the legs out in front
+  // Thin wound marks drawn over the outfit; no heavy gore
+  function drawWounds(ctx) {
+    ctx.strokeStyle = colors.wound;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(1, -36); ctx.lineTo(4, -32);
+    ctx.moveTo(5, -24); ctx.lineTo(8, -21);
+    ctx.moveTo(6, -44); ctx.lineTo(9, -42);
+    ctx.stroke();
+  }
+
+  // A torn edge on the outfit when injured
+  function drawTear(ctx) {
+    ctx.fillStyle = '#141008';
+    ctx.beginPath();
+    ctx.moveTo(-2, -28);
+    ctx.lineTo(3, -25);
+    ctx.lineTo(-1, -21);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   function drawSlide(ctx) {
     const line = (colour, width, points) => {
       ctx.strokeStyle = colour;
@@ -121,16 +170,23 @@ export function createPlayer() {
       points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
     };
-    line('#76705f', 6, [[0, -9], [12, -16], [20, -4]]);   // far leg, knee up
-    line('#d9d4c4', 11, [[0, -9], [-10, -18]]);           // body
-    line('#f0a640', 4, [[-9, -18], [-26, -22]]);          // scarf
-    line('#d9d4c4', 6, [[0, -8], [13, -7], [25, -3]]);    // near leg
-    line('#d9d4c4', 5, [[-7, -15], [-14, -4]]);           // arm on the ground
+    line(colors.far, 6, [[0, -9], [12, -16], [20, -4]]);
+    line(colors.body, 11, [[0, -9], [-10, -18]]);
+    line(colors.scarf, 4, [[-9, -18], [-26, -22]]);
+    line(colors.body, 6, [[0, -8], [13, -7], [25, -3]]);
+    line(colors.body, 5, [[-7, -15], [-14, -4]]);
 
-    ctx.fillStyle = '#d9d4c4';
+    ctx.fillStyle = colors.body;
     ctx.beginPath();
     ctx.arc(-13, -22, 6, 0, Math.PI * 2);
     ctx.fill();
+
+    if (player.injured) {
+      ctx.save();
+      ctx.translate(-2, 12);
+      drawWounds(ctx);
+      ctx.restore();
+    }
   }
 
   function draw(view, alpha) {
@@ -138,17 +194,15 @@ export function createPlayer() {
     const lift = player.previousLift + (player.lift - player.previousLift) * alpha;
     const box = getHitbox(view, lift);
     const jumping = player.state === 'jump';
-    // In the air the limbs hold one pose instead of cycling
     const phase = jumping ? 0.5 : player.previousPhase + (player.phase - player.previousPhase) * alpha;
+    const limp = player.injured && !jumping && player.state === 'run';
     const bob = jumping ? 0 : Math.abs(Math.cos(phase)) * 2;
 
     ctx.save();
-    // Put (0, 0) at the runner's feet, in the middle of the hitbox
     ctx.translate(box.x + box.width / 2, box.y + box.height);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 6;
-    // Blink while recovering from a stumble
     if (Math.floor(player.hurt * 10) % 2) ctx.globalAlpha = 0.35;
 
     if (player.state === 'slide') {
@@ -158,39 +212,48 @@ export function createPlayer() {
     }
 
     // Far-side limbs first, in a darker colour
-    drawLeg(ctx, phase + Math.PI, '#76705f');
-    drawArm(ctx, phase, '#76705f');
+    drawLeg(ctx, phase + Math.PI, colors.far, limp);
+    drawArm(ctx, phase, colors.far);
 
     ctx.translate(0, -bob);
 
-    // Body, leaning forward
-    ctx.strokeStyle = '#d9d4c4';
+    // Hunched posture while injured
+    const hunch = player.injured ? 4 : 0;
+    ctx.strokeStyle = colors.body;
     ctx.lineWidth = 11;
     ctx.beginPath();
     ctx.moveTo(0, -25);
-    ctx.lineTo(5, -40);
+    ctx.lineTo(5 + hunch, -40 + hunch * 0.3);
     ctx.stroke();
 
-    // Head and hood
-    ctx.fillStyle = '#d9d4c4';
+    ctx.fillStyle = colors.body;
     ctx.beginPath();
-    ctx.arc(8, -48, 7, 0, Math.PI * 2);
+    ctx.arc(8 + hunch, -48 + hunch * 0.5, 7, 0, Math.PI * 2);
     ctx.fill();
 
-    // Scarf trailing behind
-    ctx.strokeStyle = '#f0a640';
+    ctx.strokeStyle = colors.scarf;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(5, -41);
+    ctx.moveTo(5 + hunch, -41 + hunch * 0.3);
     ctx.quadraticCurveTo(-8, -44, -18, -38 + Math.sin(phase * 2) * 3);
     ctx.stroke();
 
+    if (player.injured) {
+      drawTear(ctx);
+      drawWounds(ctx);
+    }
+
     ctx.translate(0, bob);
     ctx.lineWidth = 6;
-    drawLeg(ctx, phase, '#d9d4c4');
-    drawArm(ctx, phase + Math.PI, '#d9d4c4');
+    drawLeg(ctx, phase, colors.body, limp);
+    drawArm(ctx, phase + Math.PI, colors.body);
     ctx.restore();
   }
 
-  return { data: player, jump, slide, stumble, update, draw, getHitbox };
+  return {
+    data: player,
+    jump, slide, stumble,
+    setInjured, heal, updateInjury,
+    update, draw, getHitbox
+  };
 }

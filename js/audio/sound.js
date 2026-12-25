@@ -138,6 +138,7 @@ export function createSound(startVolume = 80) {
     slide: () => hiss(1800, 0.4, 0.25),
     orb: () => { tone('sine', 880, 1320, 0.25, 0.2); tone('sine', 1320, 1760, 0.35, 0.1); },
     stumble: () => { tone('square', 160, 45, 0.3, 0.3); hiss(700, 0.3, 0.5); },
+    pain: () => { tone('sawtooth', 220, 80, 0.35, 0.35); hiss(900, 0.25, 0.4); },
     death: () => { tone('sawtooth', 300, 40, 1.2, 0.4); hiss(500, 1, 0.5); },
     creak: () => { tone('sawtooth', 180, 90, 0.7, 0.3); tone('square', 75, 130, 0.9, 0.15); },
     flicker: () => [0, 150, 320].forEach((ms) => setTimeout(() => tone('square', 900, 200, 0.07, 0.15), ms)),

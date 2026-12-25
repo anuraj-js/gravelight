@@ -1,32 +1,39 @@
 import { CONFIG } from '../config.js';
 
-// "closeness" runs from 0 (far behind) to 1 (caught you)
 export function createMonster() {
   const monster = {
-    target: CONFIG.MONSTER_START,      // where it is heading
-    closeness: CONFIG.MONSTER_START,   // where it is now
+    target: CONFIG.MONSTER_START,
+    closeness: CONFIG.MONSTER_START,
     previous: CONFIG.MONSTER_START,
-    time: 0
+    time: 0,
+    floor: 0   // minimum closeness (0.6 while injured)
   };
 
-  // Called on every stumble
   function approach() {
     monster.target = Math.min(1, monster.target + CONFIG.MONSTER_GAIN);
   }
 
-  // The lantern drives it back, unless it has already got you
   function repel() {
     if (monster.target < 1) monster.target = Math.max(0, monster.target - CONFIG.LANTERN_PUSH);
+  }
+
+  function pushBack(amount) {
+    if (monster.target < 1) {
+      monster.target = Math.max(monster.floor, monster.target - amount);
+    }
+  }
+
+  function setFloor(value) {
+    monster.floor = value;
+    if (monster.target < value) monster.target = value;
   }
 
   function update(dt) {
     monster.time += dt;
     monster.previous = monster.closeness;
-    // Clean running makes it fall back, unless it has already got you
     if (monster.target < 1) {
-      monster.target = Math.max(0, monster.target - CONFIG.MONSTER_FALL_BACK * dt);
+      monster.target = Math.max(monster.floor, monster.target - CONFIG.MONSTER_FALL_BACK * dt);
     }
-    // Glide towards the target instead of jumping there
     monster.closeness += (monster.target - monster.closeness) * Math.min(1, CONFIG.MONSTER_EASE * dt);
   }
 
@@ -36,14 +43,12 @@ export function createMonster() {
     const { ctx, width, groundY } = view;
     const closeness = monster.previous + (monster.closeness - monster.previous) * alpha;
     const playerX = width * CONFIG.PLAYER_X_RATIO;
-    // Even when far away, its eyes and claws stay on screen
     const front = 34 + (playerX - 24) * closeness;
     const float = Math.sin(monster.time * 5) * 5;
 
     ctx.save();
     ctx.translate(front, groundY + float);
 
-    // Ragged cloak
     ctx.fillStyle = '#05040a';
     ctx.strokeStyle = '#4d3566';
     ctx.lineWidth = 3;
@@ -59,7 +64,6 @@ export function createMonster() {
     ctx.fill();
     ctx.stroke();
 
-    // Reaching claws
     ctx.beginPath();
     const reach = Math.sin(monster.time * 6) * 5;
     for (const finger of [-8, 0, 8]) {
@@ -69,7 +73,6 @@ export function createMonster() {
     }
     ctx.stroke();
 
-    // Eyes
     ctx.fillStyle = '#ff4a3d';
     ctx.beginPath();
     ctx.arc(-22, -78, 4, 0, Math.PI * 2);
@@ -78,12 +81,5 @@ export function createMonster() {
     ctx.restore();
   }
 
-  // Push the monster back by a fixed amount (used by orb milestones)
-  function pushBack(amount) {
-    if (monster.target < 1) {
-      monster.target = Math.max(0, monster.target - amount);
-    }
-  }
-
-  return { data: monster, approach, repel, update, draw, hasCaught, pushBack };
+  return { data: monster, approach, repel, pushBack, setFloor, update, draw, hasCaught };
 }

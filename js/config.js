@@ -55,5 +55,10 @@ export const CONFIG = {
   ORB_GLOW_TIME: 3,          // seconds for the glow bonus to fade away
   ORBS_PER_PUSH: 10,         // every this many orbs...
   ORB_PUSH: 0.1,             // ...pushes the monster back by this much
-  DARKNESS_MAX: 0.7          // darkness alpha can never go above this
+  DARKNESS_MAX: 0.7,          // darkness alpha can never go above this
+
+  INJURY_HEAL_TIME: 10,      // seconds of clean running to heal
+  INJURY_MONSTER_FLOOR: 0.6, // monster stays at least this close while injured
+  INJURY_MONSTER_GAIN: 0.25, // how close the monster gets when you are first injured
+  INJURY_FLASH_TIME: 0.35    // seconds of red edge flash on injury
 };
