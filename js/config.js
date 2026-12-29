@@ -68,7 +68,8 @@ export const CONFIG = {
   SCARE_GAP_JITTER: 0.3,     // random extra time on top
   SCARE_REVEAL_TIME: 0.5,    // hazard stays hidden and harmless until TTA is this long
   SCARE_APPEAR_TIME: 0.15,   // must finish appearing within this many seconds
-  SCARE_RETRY_GAP: 6,        // seconds before trying another scare if one cannot be placed
+  SCARE_EVERY_MIN: 1.5,      // shortest wait before the next scare is due (seconds)
+  SCARE_EVERY_MAX: 2.5,      // longest wait before the next scare is due (seconds)
 
   POWERUP_EVERY_MIN: 18,     // seconds minimum between pickups
   POWERUP_EVERY_MAX: 25,     // seconds maximum between pickups

@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
 import { CHUNKS, TYPES, EDGE_WAIT, INNER_WAIT } from './chunks.js';
+const SCARE_TYPES = ['tree', 'groundSpikes', 'dropBranch'];
 
 // x positions here are "distance along the run", where the runner is at `distance`.
 export function createPath() {
@@ -7,6 +8,9 @@ export function createPath() {
   let nextStart = CONFIG.FIRST_CHUNK;
   let last = null;
   let scareRequest = null;   // { type, fromAbove } or null
+  // distance covered in the first SCARE_MIN_RUN_TIME seconds
+  const t = CONFIG.SCARE_MIN_RUN_TIME;
+  let nextScareAt = CONFIG.SPEED * t + 0.5 * CONFIG.ACCELERATION * t * t;
 
   function pickChunk(speed) {
     const progress = (speed - CONFIG.SPEED) / (CONFIG.MAX_SPEED - CONFIG.SPEED);
@@ -20,11 +24,6 @@ export function createPath() {
     let x = nextStart;
     const steps = pickChunk(speed).steps;
     const obstacles = [];
-
-    const hazard = scareRequest;
-    scareRequest = null;
-    // Slot the scare after a random obstacle in the chunk (-1 = no scare)
-    const scareAfter = hazard ? Math.floor(Math.random() * steps.length) : -1;
     let minWait = 0;
 
     const add = (type, wait, extra = {}) => {
@@ -34,22 +33,27 @@ export function createPath() {
       obstacles.push(obstacle);
     };
 
-    steps.forEach(([type, wait], i) => {
+    for (const [type, wait] of steps) {
       add(type, Math.max(wait, minWait));
       minWait = 0;
 
-      if (i === scareAfter) {
+      if (x >= nextScareAt) {
+        const scareType = SCARE_TYPES[Math.floor(Math.random() * SCARE_TYPES.length)];
         const gap = Math.max(INNER_WAIT, CONFIG.SCARE_GAP_MIN) +
           Math.random() * CONFIG.SCARE_GAP_JITTER;
-        add(hazard.type, gap, {
+
+        add(scareType, gap, {
           scare: true,
-          fromAbove: hazard.fromAbove,
+          fromAbove: scareType !== 'groundSpikes',
           revealed: false,
           warned: true
         });
-        minWait = INNER_WAIT; // room to recover before the next obstacle
+
+        minWait = INNER_WAIT;
+        nextScareAt = x + speed * (CONFIG.SCARE_EVERY_MIN +
+          Math.random() * (CONFIG.SCARE_EVERY_MAX - CONFIG.SCARE_EVERY_MIN));
       }
-    });
+    }
 
     const end = x + EDGE_WAIT * speed;
     chunks.push({ end, obstacles });

@@ -1,34 +1,13 @@
 import { CONFIG } from '../config.js';
 
 const WARN = 1;   // seconds of flickering before the lights go out
-const SCARE_TYPES = ['tree', 'groundSpikes', 'dropBranch'];
 
-// Every so often: a blackout or a jump scare, no warning text at all
+// Blackouts happen here. Jump scares are scheduled in path.js.
 export function createEvents() {
   let timer = CONFIG.FIRST_EVENT;
   let blackout = null;
-  let runTime = 0;
-  let scareCooldown = 0;
-
-  // Shuffled bag: all three hazards appear before any repeats
-  let scareBag = [];
-
-  function refillBag() {
-    scareBag = [...SCARE_TYPES];
-    for (let i = scareBag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [scareBag[i], scareBag[j]] = [scareBag[j], scareBag[i]];
-    }
-  }
-
-  function nextScareType() {
-    if (scareBag.length === 0) refillBag();
-    return scareBag.pop();
-  }
 
   function update(dt, path, distance, speed, playerHurt = 0) {
-    runTime += dt;
-    scareCooldown = Math.max(0, scareCooldown - dt);
     let cue = null;
 
     if (blackout !== null) {
@@ -40,27 +19,9 @@ export function createEvents() {
     if (timer <= 0) {
       timer = CONFIG.EVENT_GAP + Math.random() * 8;
 
-      // Sometimes do nothing at all so empty stretches are not always a scare
-      if (Math.random() < CONFIG.EVENT_QUIET_CHANCE) {
-        // Quiet cycle: no blackout, no scare
-      } else if (Math.random() < 0.5) {
-        // Blackout if allowed
-        if (blackout === null) {
-          blackout = 0;
-          cue = 'flicker';
-        }
-      } else {
-        // Jump scare if allowed by all gates
-        const canScare = runTime >= CONFIG.SCARE_MIN_RUN_TIME &&
-                         blackout === null &&
-                         playerHurt <= 0 &&
-                         scareCooldown <= 0;
-        if (canScare) {
-          const type = SCARE_TYPES[Math.floor(Math.random() * SCARE_TYPES.length)];
-          if (path.requestScare(type)) {
-            scareCooldown = CONFIG.SCARE_RETRY_GAP;
-          }
-        }
+      if (blackout === null && Math.random() < 0.4) {
+        blackout = 0;
+        cue = 'flicker';
       }
     }
 
